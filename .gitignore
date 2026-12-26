@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+
+# Secrets: never commit environment files (templates are fine)
+.env
+.env.*
+!.env.example
+
+# Old backups contain a copy of server/.env
+*.zip
+
+*.log
+logs/
+.DS_Store
+Thumbs.db
+desktop.ini

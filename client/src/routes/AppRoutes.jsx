@@ -1,0 +1,24 @@
+import { Route, Routes } from 'react-router';
+import AppLayout from '../layouts/AppLayout.jsx';
+import AuthCallbackPage from '../pages/AuthCallbackPage.jsx';
+import DashboardPage from '../pages/DashboardPage.jsx';
+import HomePage from '../pages/HomePage.jsx';
+import LoginPage from '../pages/LoginPage.jsx';
+import NotFoundPage from '../pages/NotFoundPage.jsx';
+import RegisterPage from '../pages/RegisterPage.jsx';
+import ProtectedRoute from './ProtectedRoute.jsx';
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+        <Route path="auth/callback" element={<AuthCallbackPage />} />
+        <Route path="dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}

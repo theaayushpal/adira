@@ -1,0 +1,270 @@
+import User from '../models/User.js';
+import ApiError from '../utils/ApiError.js';
+import { LIMITS } from '../config/constants.js';
+
+/**
+ * user.service.js
+ * Business logic for the User Profile module.
+ * No req/res here — only data in, data out.
+ *
+ * Functions:
+ *  - getUserById          → fetch a single user safely
+ *  - updateProfile        → update name, username, dateOfBirth, cycleLength, periodLength
+ *  - updatePreferences    → update notification preferences
+ *  - updatePrivacy        → update privacy settings
+ *  - completeOnboarding   → save initial cycle data and mark onboarding done
+ */
+
+// ── Helpers ───────────────────────────────────────────────────────
+
+/**
+ * Calculates the user's age in years from a date of birth.
+ * Used to enforce the minimum age rule from API.md.
+ * @param {Date} dateOfBirth
+ * @returns {number} age in whole years
+ */
+const calculateAge = (dateOfBirth) => {
+  const today = new Date();
+  const dob   = new Date(dateOfBirth);
+  let age = today.getFullYear() - dob.getFullYear();
+  const monthDiff = today.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age;
+};
+
+// ── Service functions ─────────────────────────────────────────────
+
+/**
+ * getUserById
+ * Fetches a user by ID and returns a safe object.
+ * Used wherever a fresh DB read is needed (e.g. after an update).
+ *
+ * @param {string} userId
+ * @returns {object} plain user object (password + googleId stripped)
+ */
+export const getUserById = async (userId) => {
+  const user = await User.findById(userId).select('-password -googleId -__v');
+
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  return user.toSafeObject();
+};
+
+/**
+ * updateProfile
+ * Updates editable profile fields on the user document.
+ * Handles username uniqueness check and age validation.
+ *
+ * Editable fields (from API.md PATCH /users/me):
+ *  - name, username, dateOfBirth, cycleLength, periodLength
+ *
+ * @param {string} userId
+ * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength }
+ * @returns {object} updated safe user object
+ */
+export const updateProfile = async (userId, updates) => {
+  const { name, username, dateOfBirth, cycleLength, periodLength } = updates;
+
+  // Build the update payload — only include provided fields
+  const profileUpdates  = {};
+  const topLevelUpdates = {};
+
+  // ── name ─────────────────────────────────────────────────────────
+  if (name !== undefined) {
+    topLevelUpdates.name = name.trim();
+  }
+
+  // ── username ──────────────────────────────────────────────────────
+  if (username !== undefined) {
+    const normalised = username.toLowerCase().trim();
+
+    // Check uniqueness — exclude current user from the check
+    const existing = await User.findOne({
+      username:  normalised,
+      _id:       { $ne: userId },
+    });
+
+    if (existing) {
+      throw new ApiError(409, 'Username already taken');
+    }
+
+    topLevelUpdates.username = normalised;
+  }
+
+  // ── dateOfBirth ───────────────────────────────────────────────────
+  if (dateOfBirth !== undefined) {
+    const dob = new Date(dateOfBirth);
+
+    if (dob >= new Date()) {
+      throw new ApiError(400, 'Date of birth cannot be in the future');
+    }
+
+    const age = calculateAge(dob);
+    if (age < LIMITS.MIN_AGE_YEARS) {
+      throw new ApiError(400, `You must be at least ${LIMITS.MIN_AGE_YEARS} years old`);
+    }
+
+    profileUpdates['profile.dateOfBirth'] = dob;
+  }
+
+  // ── cycleLength and periodLength ──────────────────────────────────
+  if (cycleLength !== undefined) {
+    profileUpdates['profile.cycleLength'] = cycleLength;
+  }
+
+  if (periodLength !== undefined) {
+    profileUpdates['profile.periodLength'] = periodLength;
+  }
+
+  // Cross-field validation — periodLength must be less than cycleLength
+  // Read current values from DB if only one of the pair is being updated
+  if (cycleLength !== undefined || periodLength !== undefined) {
+    const current = await User.findById(userId).select('profile.cycleLength profile.periodLength');
+
+    const finalCycleLength  = cycleLength  ?? current.profile.cycleLength;
+    const finalPeriodLength = periodLength ?? current.profile.periodLength;
+
+    if (finalPeriodLength >= finalCycleLength) {
+      throw new ApiError(
+        400,
+        'Period length must be less than cycle length'
+      );
+    }
+  }
+
+  // Nothing to update
+  if (
+    Object.keys(topLevelUpdates).length === 0 &&
+    Object.keys(profileUpdates).length === 0
+  ) {
+    // Return current user unchanged
+    return getUserById(userId);
+  }
+
+  // Merge all updates into a single DB call
+  const merged = { ...topLevelUpdates, ...profileUpdates };
+
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: merged },
+    { new: true, runValidators: true }
+  ).select('-password -googleId -__v');
+
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  return user.toSafeObject();
+};
+
+/**
+ * updatePreferences
+ * Updates notification preference fields.
+ * Uses dot notation so only provided sub-fields are overwritten.
+ *
+ * @param {string} userId
+ * @param {object} updates - { notifications, reminderDays, language, theme }
+ * @returns {object} updated preferences object
+ */
+export const updatePreferences = async (userId, updates) => {
+  const { notifications, reminderDays, language, theme } = updates;
+
+  // Build dot-notation update — only include provided fields
+  const prefUpdates = {};
+
+  if (notifications !== undefined) prefUpdates['preferences.notifications'] = notifications;
+  if (reminderDays  !== undefined) prefUpdates['preferences.reminderDays']  = reminderDays;
+  if (language      !== undefined) prefUpdates['preferences.language']      = language.trim();
+  if (theme         !== undefined) prefUpdates['preferences.theme']         = theme;
+
+  if (Object.keys(prefUpdates).length === 0) {
+    const user = await User.findById(userId).select('preferences');
+    return user.preferences;
+  }
+
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: prefUpdates },
+    { new: true, runValidators: true }
+  ).select('preferences');
+
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  return user.preferences;
+};
+
+/**
+ * updatePrivacy
+ * Updates privacy settings.
+ * Uses dot notation to avoid overwriting unrelated preference fields.
+ *
+ * @param {string} userId
+ * @param {object} updates - { showInCommunity, anonymousPosting }
+ * @returns {object} updated privacy object
+ */
+export const updatePrivacy = async (userId, updates) => {
+  const { showInCommunity, anonymousPosting } = updates;
+
+  const privacyUpdates = {};
+
+  if (showInCommunity  !== undefined) privacyUpdates['privacy.showInCommunity']  = showInCommunity;
+  if (anonymousPosting !== undefined) privacyUpdates['privacy.anonymousPosting'] = anonymousPosting;
+
+  if (Object.keys(privacyUpdates).length === 0) {
+    const user = await User.findById(userId).select('privacy');
+    return user.privacy;
+  }
+
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: privacyUpdates },
+    { new: true, runValidators: true }
+  ).select('privacy');
+
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  return user.privacy;
+};
+
+/**
+ * completeOnboarding
+ * Saves initial cycle data and marks onboarding as done.
+ * All fields are optional — calling with an empty body is valid (skip path).
+ * Sets onboardingDone: true regardless of what fields are provided.
+ *
+ * @param {string} userId
+ * @param {object} data - { cycleLength, periodLength, lastPeriodDate, dateOfBirth }
+ * @returns {object} { onboardingDone: true }
+ */
+export const completeOnboarding = async (userId, data) => {
+  const { cycleLength, periodLength, lastPeriodDate, dateOfBirth } = data;
+
+  const updates = {
+    'profile.onboardingDone': true,
+  };
+
+  if (cycleLength    !== undefined) updates['profile.cycleLength']    = cycleLength;
+  if (periodLength   !== undefined) updates['profile.periodLength']   = periodLength;
+  if (lastPeriodDate !== undefined) updates['profile.lastPeriodDate'] = new Date(lastPeriodDate);
+  if (dateOfBirth    !== undefined) updates['profile.dateOfBirth']    = new Date(dateOfBirth);
+
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: updates },
+    { new: true, runValidators: true }
+  );
+
+  if (!user) {
+    throw new ApiError(404, 'User not found');
+  }
+
+  return { onboardingDone: true };
+};

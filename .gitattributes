@@ -1,0 +1,5 @@
+* text=auto
+*.jpg binary
+*.png binary
+# Visual reference: keep byte-for-byte
+docs/reference/** -text
