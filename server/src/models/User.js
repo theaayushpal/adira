@@ -11,9 +11,10 @@ import { USER_ROLES, THEMES, REMINDER_DAYS_OPTIONS } from '../config/constants.j
  *  - authProvider: "google" → googleId, no password field
  *
  * Key design decisions (from DATABASE.md):
- *  - googleId is sparse + unique → allows null for local users without index conflict
+ *  - googleId and username are sparse + unique and have NO default: sparse
+ *    indexes skip missing fields but still index null, so a stored null would
+ *    let only one user exist without the field
  *  - password is select: false → never returned in any query unless explicitly asked
- *  - username is sparse + unique → null until user sets it in onboarding/profile
  *  - All nested objects (profile, preferences, privacy) have sensible defaults
  */
 
@@ -63,9 +64,8 @@ const userSchema = new mongoose.Schema(
     // ── Google OAuth fields ───────────────────────────────────────
     googleId: {
       type:   String,
-      sparse: true,  // allows multiple null values — only enforces uniqueness on non-null
+      sparse: true,  // skips users without the field; never default this to null
       unique: true,
-      default: null,
     },
 
     // ── Core identity ─────────────────────────────────────────────
@@ -107,7 +107,7 @@ const userSchema = new mongoose.Schema(
 
     username: {
       type:    String,
-      sparse:  true,   // allows multiple null values
+      sparse:  true,   // skips users without the field; never default this to null
       unique:  true,
       trim:    true,
       lowercase: true,
@@ -117,7 +117,6 @@ const userSchema = new mongoose.Schema(
         /^[a-zA-Z0-9_]+$/,
         'Username can only contain letters, numbers, and underscores',
       ],
-      default: null,
     },
 
     // ── Role and status ───────────────────────────────────────────
@@ -130,6 +129,12 @@ const userSchema = new mongoose.Schema(
     isBanned: {
       type:    Boolean,
       default: false,
+    },
+
+    // Stored in each JWT; raising it signs out every existing session.
+    tokenVersion: {
+      type:    Number,
+      default: 0,
     },
 
     lastActiveAt: {
@@ -186,7 +191,9 @@ userSchema.methods.toSafeObject = function () {
   const obj = this.toObject();
   delete obj.password;
   delete obj.googleId;
+  delete obj.tokenVersion;
   delete obj.__v;
+  obj.username ??= null;
   return obj;
 };
 

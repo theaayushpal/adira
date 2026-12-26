@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
 import logger from '../utils/logger.js';
 
@@ -11,6 +12,11 @@ import logger from '../utils/logger.js';
  */
 const connectDB = async () => {
   try {
+    // Atlas "mongodb+srv" addresses need SRV lookups, which some local DNS
+    // resolvers refuse. DNS_SERVERS (comma-separated) overrides the resolver.
+    const dnsServers = (process.env.DNS_SERVERS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (dnsServers.length > 0) dns.setServers(dnsServers);
+
     const conn = await mongoose.connect(process.env.MONGO_URI, {
       dbName: 'adira',
       // These are the recommended options for production stability

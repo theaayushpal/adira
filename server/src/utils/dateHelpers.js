@@ -14,6 +14,26 @@ export const todayUTC = () => {
 };
 
 /**
+ * Returns the current calendar date in an IANA time zone (e.g. "Asia/Kolkata"),
+ * represented as midnight UTC like every other stored date.
+ * Falls back to the UTC date when the zone is missing or unknown.
+ * @param {string} [timeZone]
+ */
+export const todayIn = (timeZone) => {
+  if (!timeZone) return todayUTC();
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone, calendar: 'gregory', numberingSystem: 'latn',
+      year: 'numeric', month: 'numeric', day: 'numeric',
+    }).formatToParts(new Date());
+    const get = (type) => Number(parts.find((part) => part.type === type).value);
+    return new Date(Date.UTC(get('year'), get('month') - 1, get('day')));
+  } catch {
+    return todayUTC();
+  }
+};
+
+/**
  * Strips time from any Date object, returning midnight UTC.
  * @param {Date|string} date
  */

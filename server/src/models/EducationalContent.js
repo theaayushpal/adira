@@ -147,7 +147,7 @@ educationalContentSchema.index({ tags:        1 });                   // tag fil
 // ── Pre-save hook — auto-calculate readTime ───────────────────────
 // Runs whenever body is modified.
 // Average reading speed: 200 words per minute, minimum 1 minute.
-educationalContentSchema.pre('save', function (next) {
+educationalContentSchema.pre('save', function () {
   if (this.isModified('body') && this.body) {
     const wordCount = this.body.trim().split(/\s+/).length;
     this.readTime   = Math.max(1, Math.ceil(wordCount / 200));
@@ -157,8 +157,6 @@ educationalContentSchema.pre('save', function (next) {
   if (this.isModified('isPublished') && this.isPublished && !this.publishedAt) {
     this.publishedAt = new Date();
   }
-
-  next();
 });
 
 const EducationalContent = mongoose.model('EducationalContent', educationalContentSchema);

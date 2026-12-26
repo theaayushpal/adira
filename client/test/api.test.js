@@ -72,3 +72,15 @@ test('session reads send browser credentials without a bearer header', () => wit
   const result = await api.get('/auth/me');
   assert.equal(result.data.user.name, 'Person');
 }));
+
+test('requests send the browser time zone, and PATCH and DELETE use CSRF', () => withFetch(async (url, options) => {
+  if (String(url).endsWith('/auth/csrf-token')) {
+    return jsonResponse(200, { success: true, data: { csrfToken: 'test-csrf-token' } });
+  }
+  assert.equal(options.headers['X-Timezone'], Intl.DateTimeFormat().resolvedOptions().timeZone);
+  assert.equal(options.headers['X-CSRF-Token'], 'test-csrf-token');
+  return jsonResponse(200, { success: true, data: { method: options.method } });
+}, async () => {
+  assert.equal((await api.patch('/users/me', { name: 'Person' })).data.method, 'PATCH');
+  assert.equal((await api.delete('/symptoms/1')).data.method, 'DELETE');
+}));

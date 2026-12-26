@@ -37,7 +37,7 @@ import asyncHandler from '../utils/asyncHandler.js';
  * Used by frontend to pre-fill the log form.
  */
 export const getToday = asyncHandler(async (req, res) => {
-  const log = await getTodayLog(req.user._id.toString());
+  const log = await getTodayLog(req.user._id.toString(), req.today);
 
   const message = log ? "Today's log retrieved" : 'No log for today yet';
 
@@ -55,11 +55,11 @@ export const getToday = asyncHandler(async (req, res) => {
 export const create = asyncHandler(async (req, res) => {
   const { physical, emotional, lifestyle } = req.body;
 
-  const log = await createLog(req.user._id.toString(), {
-    physical,
-    emotional,
-    lifestyle,
-  });
+  const log = await createLog(
+    req.user._id.toString(),
+    { physical, emotional, lifestyle },
+    req.today
+  );
 
   return ApiResponse.send(res, 201, 'Symptom log created', { log });
 });

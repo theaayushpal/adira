@@ -10,6 +10,8 @@ import router from './routes/index.js';
 import logger from './utils/logger.js';
 import configurePassport from './config/passport.js';
 import requireCsrf from './middlewares/requireCsrf.js';
+import requestContext from './middlewares/requestContext.js';
+import ApiError from './utils/ApiError.js';
 
 /**
  * app.js
@@ -28,6 +30,11 @@ import requireCsrf from './middlewares/requireCsrf.js';
  */
 
 const app = express();
+
+// Number of hosting proxies in front of the app (Render: 1). Without it, every
+// visitor shares one rate limit. Leave unset locally so the header is ignored.
+const proxyHops = Number.parseInt(process.env.TRUST_PROXY ?? '', 10);
+if (proxyHops > 0) app.set('trust proxy', proxyHops);
 
 // Initialise Passport Google OAuth strategy
 configurePassport();
@@ -50,11 +57,12 @@ const corsOptions = {
     }
 
     logger.warn(`CORS blocked request from origin: ${origin}`);
-    return callback(new Error(`CORS policy: origin ${origin} is not allowed`));
+    return callback(new ApiError(403, 'This origin is not allowed'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+  allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'X-Timezone'],
+  maxAge: 600, // cache preflight results for 10 minutes
 };
 
 app.use(cors(corsOptions));
@@ -68,6 +76,8 @@ app.use(express.json({ limit: '10kb' }));
 
 // Parse URL-encoded bodies (standard HTML form submissions).
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+app.use(requestContext);
 
 // ── 4. Morgan request logger ──────────────────────────────────────
 // Log HTTP requests in development.

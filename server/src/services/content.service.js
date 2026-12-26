@@ -99,7 +99,8 @@ export const getContentFeed = async (userId, filters = {}) => {
 
   // Search: case-insensitive match on title OR tags array
   if (search) {
-    const regex = new RegExp(search.trim(), 'i');
+    // Escape symbols so the text is matched literally, never run as a pattern
+    const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     query.$or = [
       { title: regex },
       { tags:  regex },

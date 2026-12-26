@@ -286,7 +286,8 @@ The JWT payload is an internal server-side claim set and is identical regardless
 
 - All dates are returned as **ISO 8601 strings**: `"2026-07-04T10:30:00.000Z"`
 - Frontend `formatDate` utility handles display formatting
-- All date inputs from client must also be ISO 8601
+- All date inputs from client must also be ISO 8601. Send calendar dates as `YYYY-MM-DD` in the user's own time zone
+- The client sends its IANA time zone in the `X-Timezone` header (e.g. `Asia/Kolkata`). "Today" follows that zone, or UTC when the header is missing or unknown
 
 ---
 
@@ -814,6 +815,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
+| `dateOfBirth` | User must be at least 13 years old. |
 | `lastPeriodDate` | Must not be in the future. Must not be more than 90 days in the past. |
 | `cycleLength` | Integer between 20 and 45 if provided. |
 
@@ -939,7 +941,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
-| `startDate` | Must not be in the future. Must not be more than 7 days in the past (backdating limit). Must not overlap with an existing active cycle. |
+| `startDate` | Must not be in the future. Must not be more than 7 days in the past (backdating limit). Must not overlap with an active cycle or a period already logged. |
 
 **Success Response — `201 Created`**
 
@@ -1033,7 +1035,11 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
     "predictions": {
       "nextPeriodDate": "2026-08-01T00:00:00.000Z",
       "daysUntilNextPeriod": 28,
+      "isLate": false,
+      "daysLate": 0,
       "ovulationDate": "2026-07-18T00:00:00.000Z",
+      "fertileWindowStart": "2026-07-13T00:00:00.000Z",
+      "fertileWindowEnd": "2026-07-19T00:00:00.000Z",
       "currentPhase": "follicular",
       "currentCycleDay": 14,
       "averageCycleLength": 28,
@@ -1047,7 +1053,10 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | Field | Notes |
 |-------|-------|
 | `confidence` | `"high"` (3+ cycles logged), `"medium"` (2 cycles), `"low"` (1 cycle), `"none"` (no cycles) |
-| `basedOnCycles` | Number of past cycles used to calculate average |
+| `basedOnCycles` | Number of completed cycles considered (up to 6) |
+| `currentPhase` | `null` once the period is late, because the phase is no longer known |
+| `isLate`, `daysLate` | Set when the predicted date has passed without a new cycle |
+| Starting point | The latest logged period, or `lastPeriodDate` from onboarding when nothing newer is logged |
 
 **Error Responses**
 
@@ -1131,6 +1140,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
+| (body) | At least one of `endDate` or `notes` is required. |
 | `endDate` | Must be on or after `startDate`. Must not be in the future. Must not be more than 10 days after `startDate`. |
 | `notes` | Max 500 characters. |
 
@@ -1193,7 +1203,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
-| `date` | Must be on or after cycle `startDate`. Must not be in the future. |
+| `date` | Must be on or after cycle `startDate`, and not after its `endDate`. Must not be in the future. |
 | `intensity` | Must be one of the five enum values. |
 
 **Notes:** If a flow entry already exists for this date, it is **replaced** (upsert behaviour) — no 409 conflict.
@@ -1457,6 +1467,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 ---
 
 ## 11. Community — Post APIs
+
+> Postponed. All Community routes (sections 11–13) return `404` unless the server runs with `COMMUNITY_ENABLED=true`.
 
 ---
 

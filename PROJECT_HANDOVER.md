@@ -1,5 +1,14 @@
 # ADIRA Project Handover
 
+> **Update, 27 December 2026 — Phase 0 and Phase 1 backend work.** This note supersedes the sections below where they differ.
+>
+> - The project is in Git. `docs/reference/ADIRA FINAL FRONTEND.html` is the visual reference; do not edit it.
+> - Start the backend from `server/` with `npm start`. If Atlas lookups fail with `querySrv ECONNREFUSED`, set `DNS_SERVERS` in `server/.env`.
+> - Run `npm test` in `server/`. Database tests use a throwaway local MongoDB (about 600 MB, downloaded once) and never read `server/.env`.
+> - Community routes are off unless `COMMUNITY_ENABLED=true`.
+> - Linking Google to an existing email account removes its password and ends its sessions, because the email was never verified.
+> - For hosting, set `TRUST_PROXY` and serve the frontend and API from the same site, or sign-in cookies will not be sent.
+
 > Audit snapshot of the live ADIRA project tree. This document was created as a documentation-only handover. It does not contain environment values, credentials, tokens, database records, or secrets.
 
 ## 1. Project status at a glance

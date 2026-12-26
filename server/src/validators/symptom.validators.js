@@ -12,7 +12,7 @@ import { MOODS, LIMITS, PAGINATION } from '../config/constants.js';
  *  - historyRules      → GET   /api/v1/symptoms
  *
  * All symptom fields are optional — partial logs are always valid.
- * Rules only fire when the field is present in the request body.
+ * Rules only fire when the field is present and not null; null clears a value.
  * Cross-field validation (startDate before endDate) is handled
  * in symptom.service.js where context is available.
  */
@@ -20,7 +20,7 @@ import { MOODS, LIMITS, PAGINATION } from '../config/constants.js';
 // ── Reusable: severity scale 0–5 ─────────────────────────────────
 const severityField = (fieldPath, label) =>
   body(fieldPath)
-    .optional()
+    .optional({ values: 'null' })
     .isInt({ min: 0, max: 5 })
     .withMessage(`${label} must be an integer between 0 and 5`)
     .toInt();
@@ -28,7 +28,7 @@ const severityField = (fieldPath, label) =>
 // ── Reusable: boolean symptom field ──────────────────────────────
 const booleanField = (fieldPath, label) =>
   body(fieldPath)
-    .optional()
+    .optional({ values: 'null' })
     .isBoolean()
     .withMessage(`${label} must be a boolean`)
     .toBoolean();
@@ -56,7 +56,7 @@ const symptomBodyRules = [
   booleanField('physical.acne',             'Acne'),
 
   body('physical.customSymptoms')
-    .optional()
+    .optional({ values: 'null' })
     .isArray({ max: LIMITS.CUSTOM_SYMPTOMS_MAX })
     .withMessage(`Cannot have more than ${LIMITS.CUSTOM_SYMPTOMS_MAX} custom symptoms`)
     .custom((arr) => {
@@ -74,7 +74,7 @@ const symptomBodyRules = [
 
   // ── Emotional ──────────────────────────────────────────────────
   body('emotional.mood')
-    .optional()
+    .optional({ values: 'null' })
     .isIn(Object.values(MOODS))
     .withMessage(`Mood must be one of: ${Object.values(MOODS).join(', ')}`),
 
@@ -82,7 +82,7 @@ const symptomBodyRules = [
   severityField('emotional.libido',      'Libido'),
 
   body('emotional.notes')
-    .optional()
+    .optional({ values: 'null' })
     .isString()
     .withMessage('Notes must be a string')
     .isLength({ max: LIMITS.NOTES_MAX })
@@ -91,7 +91,7 @@ const symptomBodyRules = [
 
   // ── Lifestyle ──────────────────────────────────────────────────
   body('lifestyle.sleep')
-    .optional()
+    .optional({ values: 'null' })
     .isFloat({ min: 0, max: 24 })
     .withMessage('Sleep must be a number between 0 and 24')
     .toFloat(),
@@ -99,7 +99,7 @@ const symptomBodyRules = [
   booleanField('lifestyle.exercise', 'Exercise'),
 
   body('lifestyle.exerciseType')
-    .optional()
+    .optional({ values: 'null' })
     .isString()
     .withMessage('Exercise type must be a string')
     .isLength({ max: 100 })
@@ -107,13 +107,13 @@ const symptomBodyRules = [
     .trim(),
 
   body('lifestyle.waterIntake')
-    .optional()
+    .optional({ values: 'null' })
     .isInt({ min: 0, max: 30 })
     .withMessage('Water intake must be an integer between 0 and 30')
     .toInt(),
 
   body('lifestyle.diet')
-    .optional()
+    .optional({ values: 'null' })
     .isString()
     .withMessage('Diet must be a string')
     .isLength({ max: LIMITS.DIET_MAX })

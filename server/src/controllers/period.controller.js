@@ -58,7 +58,8 @@ export const createCycle = asyncHandler(async (req, res) => {
 
   const cycle = await startCycle(
     req.user._id.toString(),
-    startDate
+    startDate,
+    req.today
   );
 
   return ApiResponse.send(res, 201, 'Cycle started', { cycle });
@@ -88,11 +89,14 @@ export const getActive = asyncHandler(async (req, res) => {
  * Falls back to user profile cycle/period length for new users.
  */
 export const getCyclePredictions = asyncHandler(async (req, res) => {
-  const userId       = req.user._id.toString();
-  const cycleLength  = req.user.profile?.cycleLength  || 28;
-  const periodLength = req.user.profile?.periodLength || 5;
+  const { cycleLength, periodLength, lastPeriodDate } = req.user.profile;
 
-  const predictions = await getPredictions(userId, cycleLength, periodLength);
+  const predictions = await getPredictions(req.user._id.toString(), {
+    cycleLength,
+    periodLength,
+    lastPeriodDate,
+    today: req.today,
+  });
 
   return ApiResponse.send(res, 200, 'Predictions calculated', { predictions });
 });
@@ -129,7 +133,7 @@ export const patchCycle = asyncHandler(async (req, res) => {
 
   if (endDate) {
     // End the cycle — calculates phases, lengths, isRegular
-    cycle = await endCycle(userId, cycleId, endDate, notes);
+    cycle = await endCycle(userId, cycleId, endDate, notes, req.today);
   } else {
     // Notes-only update
     cycle = await updateCycleNotes(userId, cycleId, notes);
@@ -153,7 +157,8 @@ export const addFlow = asyncHandler(async (req, res) => {
     req.user._id.toString(),
     cycleId,
     date,
-    intensity
+    intensity,
+    req.today
   );
 
   return ApiResponse.send(res, 200, 'Flow logged', { flow });

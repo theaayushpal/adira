@@ -9,7 +9,7 @@ import { AUTH_COOKIE_NAME, parseCookie } from '../utils/authCookie.js';
  * JWT verification middleware — applied to every protected route.
  *
  * Flow:
- *  1. Extract Bearer token from Authorization header
+ *  1. Read the JWT from the HttpOnly session cookie
  *  2. Verify JWT signature and expiry via auth.service
  *  3. Look up user in DB to confirm they still exist and are not banned
  *  4. Attach user document to req.user
@@ -36,6 +36,10 @@ const authenticate = asyncHandler(async (req, res, next) => {
 
   if (!user) {
     throw new ApiError(401, 'User no longer exists. Please sign in again.');
+  }
+
+  if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+    throw new ApiError(401, 'Your session has ended. Please sign in again.');
   }
 
   if (user.isBanned) {

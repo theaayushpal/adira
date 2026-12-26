@@ -1,5 +1,6 @@
 import { body } from 'express-validator';
 import { LIMITS, REMINDER_DAYS_OPTIONS, THEMES } from '../config/constants.js';
+import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
 
 /**
  * user.validators.js
@@ -56,14 +57,16 @@ export const updateProfileRules = [
     .isInt({ min: LIMITS.CYCLE_LENGTH_MIN, max: LIMITS.CYCLE_LENGTH_MAX })
     .withMessage(
       `Cycle length must be between ${LIMITS.CYCLE_LENGTH_MIN} and ${LIMITS.CYCLE_LENGTH_MAX} days`
-    ),
+    )
+    .toInt(),
 
   body('periodLength')
     .optional()
     .isInt({ min: LIMITS.PERIOD_LENGTH_MIN, max: LIMITS.PERIOD_LENGTH_MAX })
     .withMessage(
       `Period length must be between ${LIMITS.PERIOD_LENGTH_MIN} and ${LIMITS.PERIOD_LENGTH_MAX} days`
-    ),
+    )
+    .toInt(),
 ];
 
 // ── PATCH /users/me/preferences ───────────────────────────────────
@@ -77,6 +80,7 @@ export const updatePreferencesRules = [
     .optional()
     .isInt()
     .withMessage('Reminder days must be an integer')
+    .toInt()
     .custom((value) => {
       if (!REMINDER_DAYS_OPTIONS.includes(value)) {
         throw new Error(
@@ -120,29 +124,30 @@ export const onboardingRules = [
     .isInt({ min: LIMITS.CYCLE_LENGTH_MIN, max: LIMITS.CYCLE_LENGTH_MAX })
     .withMessage(
       `Cycle length must be between ${LIMITS.CYCLE_LENGTH_MIN} and ${LIMITS.CYCLE_LENGTH_MAX} days`
-    ),
+    )
+    .toInt(),
 
   body('periodLength')
     .optional()
     .isInt({ min: LIMITS.PERIOD_LENGTH_MIN, max: LIMITS.PERIOD_LENGTH_MAX })
     .withMessage(
       `Period length must be between ${LIMITS.PERIOD_LENGTH_MIN} and ${LIMITS.PERIOD_LENGTH_MAX} days`
-    ),
+    )
+    .toInt(),
 
   body('lastPeriodDate')
     .optional()
     .isISO8601()
     .withMessage('Last period date must be a valid ISO 8601 date')
     .toDate()
-    .custom((value) => {
-      // Must not be in the future
-      if (value > new Date()) {
+    .custom((value, { req }) => {
+      // Must not be in the future (in the user's own time zone)
+      const date = toMidnightUTC(value);
+      if (date > req.today) {
         throw new Error('Last period date cannot be in the future');
       }
       // Must not be more than 90 days in the past (API.md rule)
-      const ninetyDaysAgo = new Date();
-      ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
-      if (value < ninetyDaysAgo) {
+      if (date < addDays(req.today, -90)) {
         throw new Error('Last period date cannot be more than 90 days in the past');
       }
       return true;

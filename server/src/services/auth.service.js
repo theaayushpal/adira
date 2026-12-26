@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { emailLookupForms, normaliseEmail } from '../utils/email.js';
 
 /**
  * auth.service.js
@@ -14,6 +15,18 @@ import ApiError from '../utils/ApiError.js';
  *  - loginUser            → verifies credentials, returns user + token
  *  - findOrCreateGoogleUser → handles Google OAuth callback logic
  */
+
+/**
+ * findUserByEmail
+ * Prefers an exact match, then falls back to the legacy stored form.
+ */
+const findUserByEmail = async (email, projection) => {
+  for (const form of emailLookupForms(email)) {
+    const user = await User.findOne({ email: form }).select(projection);
+    if (user) return user;
+  }
+  return null;
+};
 
 // ── Token helpers ─────────────────────────────────────────────────
 
@@ -30,6 +43,7 @@ export const generateToken = (user) => {
     userId: user._id.toString(),
     email:  user.email,
     role:   user.role,
+    tokenVersion: user.tokenVersion ?? 0,
   };
 
   return jwt.sign(payload, process.env.JWT_SECRET, {
@@ -68,7 +82,7 @@ export const verifyToken = (token) => {
  */
 export const registerUser = async ({ name, email, password }) => {
   // Check if email is already registered (any auth provider)
-  const existing = await User.findOne({ email: email.toLowerCase().trim() });
+  const existing = await findUserByEmail(email);
 
   if (existing) {
     if (existing.authProvider === 'google') {
@@ -83,7 +97,7 @@ export const registerUser = async ({ name, email, password }) => {
   // Password hashing is handled by the User model pre-save hook.
   const user = await User.create({
     name: name.trim(),
-    email: email.toLowerCase().trim(),
+    email: normaliseEmail(email),
     password,
     authProvider: 'local',
   });
@@ -105,9 +119,7 @@ export const registerUser = async ({ name, email, password }) => {
  */
 export const loginUser = async ({ email, password }) => {
   // Must use .select('+password') — password is select: false on the model
-  const user = await User.findOne({ email: email.toLowerCase().trim() }).select(
-    '+password'
-  );
+  const user = await findUserByEmail(email, '+password');
 
   // User not found → generic error (don't reveal whether email exists)
   if (!user) {
@@ -146,7 +158,7 @@ export const loginUser = async ({ email, password }) => {
  *
  * Logic (from ARCHITECTURE.md Flow B):
  *  1. Look up user by googleId → return if found
- *  2. Look up user by email → link googleId if found (account merge)
+ *  2. Look up user by email → link googleId, drop the unverified password
  *  3. Neither found → create new user with authProvider: "google"
  *
  * @param {object} profile - Google profile from Passport.js
@@ -171,16 +183,19 @@ export const findOrCreateGoogleUser = async ({ googleId, email, name, avatar, ve
   }
 
   // ── Step 2: email match — account merge ──────────────────────────
-  user = await User.findOne({ email: email.toLowerCase().trim() });
+  user = await findUserByEmail(email);
 
   if (user) {
-    // Link Google identity to existing local account
+    // Google has proved who owns this address; the password sign-up never did.
+    // Someone else may have registered it first, so drop the old password and
+    // sign out every session created with it. The owner continues with Google.
     user.googleId     = googleId;
+    user.authProvider = 'google';
+    user.password     = null;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     user.avatar       = user.avatar || avatar; // keep existing avatar if set
     user.lastActiveAt = new Date();
 
-    // Preserve authProvider as 'local' if they originally registered that way
-    // but add google as a linked method — in V1 we just update the googleId
     await user.save();
 
     const token = generateToken(user);
@@ -191,7 +206,7 @@ export const findOrCreateGoogleUser = async ({ googleId, email, name, avatar, ve
   user = await User.create({
     googleId,
     name:         name.trim(),
-    email:        email.toLowerCase().trim(),
+    email:        normaliseEmail(email),
     avatar,
     authProvider: 'google',
   });

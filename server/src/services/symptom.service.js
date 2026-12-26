@@ -88,7 +88,7 @@ const buildUpdatePayload = (body) => {
     if (p.nausea           !== undefined) set['physical.nausea']           = p.nausea;
     if (p.fatigue          !== undefined) set['physical.fatigue']          = p.fatigue;
     if (p.acne             !== undefined) set['physical.acne']             = p.acne;
-    if (p.customSymptoms   !== undefined) set['physical.customSymptoms']   = p.customSymptoms;
+    if (p.customSymptoms   !== undefined) set['physical.customSymptoms']   = p.customSymptoms ?? [];
   }
 
   if (emotional) {
@@ -121,11 +121,10 @@ const buildUpdatePayload = (body) => {
  * Used to pre-fill the log form on the frontend.
  *
  * @param {string} userId
+ * @param {Date} today - the user's local date
  * @returns {object|null}
  */
-export const getTodayLog = async (userId) => {
-  const today = todayUTC();
-
+export const getTodayLog = async (userId, today = todayUTC()) => {
   const log = await SymptomLog.findOne({
     userId,
     date: today,
@@ -142,11 +141,10 @@ export const getTodayLog = async (userId) => {
  *
  * @param {string} userId
  * @param {object} body - { physical, emotional, lifestyle }
+ * @param {Date} today - the user's local date
  * @returns {object} created log document
  */
-export const createLog = async (userId, body) => {
-  const today = todayUTC();
-
+export const createLog = async (userId, body, today = todayUTC()) => {
   // Enforce one log per day
   const existing = await SymptomLog.findOne({ userId, date: today });
   if (existing) {
@@ -163,7 +161,7 @@ export const createLog = async (userId, body) => {
     userId,
     date:      today,
     cycleLogId,
-    physical:  physical  || {},
+    physical:  { ...physical, customSymptoms: physical?.customSymptoms ?? [] },
     emotional: emotional || {},
     lifestyle: lifestyle || {},
   });

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import CycleLog from '../models/CycleLog.js';
+import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import {
   todayUTC,
@@ -44,59 +45,70 @@ import {
  * Computes all four cycle phases given a start date and cycle length.
  * Called when a cycle ends or for prediction purposes.
  *
+ * The single source for phases: completed cycles and "current phase" both use it.
+ * The fertile window is a separate, wider range reported by getPredictions.
+ *
  * Phase boundaries (standard algorithm):
  *  Menstrual  : startDate → startDate + periodLength
- *  Follicular : end of menstrual → ovulation day
- *  Ovulation  : cycleLength - 14 days from startDate (±1 day window)
+ *  Follicular : end of menstrual → day before ovulation
+ *  Ovulation  : startDate + (cycleLength - 14), and the day after
  *  Luteal     : post-ovulation → next expected period
+ *
+ * Phases never overlap. In very short cycles a phase with no days left is
+ * returned as { start: null, end: null }.
  *
  * @param {Date}   startDate
  * @param {number} cycleLength   - total cycle length in days
  * @param {number} periodLength  - period duration in days
  * @returns {object} phases object matching CycleLog schema
  */
-const calculatePhases = (startDate, cycleLength, periodLength) => {
-  const start = toMidnightUTC(startDate);
+export const calculatePhases = (startDate, cycleLength, periodLength) => {
+  const start        = toMidnightUTC(startDate);
+  const ovulationDay = cycleLength - 14; // offset in days from startDate
 
-  const menstrualEnd  = addDays(start, periodLength - 1);
-  const ovulationDay  = addDays(start, cycleLength - 14);
-  const follicularEnd = addDays(ovulationDay, -1);
-  const ovulationEnd  = addDays(ovulationDay, 1);
-  const lutealStart   = addDays(ovulationDay, 2);
-  const lutealEnd     = addDays(start, cycleLength - 1);
-
-  return {
-    menstrual:  { start,          end: menstrualEnd  },
-    follicular: { start: addDays(menstrualEnd, 1), end: follicularEnd },
-    ovulation:  { start: ovulationDay, end: ovulationEnd },
-    luteal:     { start: lutealStart,  end: lutealEnd  },
+  // Last day of each phase, as an offset from startDate
+  const lastDays = {
+    menstrual:  periodLength - 1,
+    follicular: ovulationDay - 1,
+    ovulation:  ovulationDay + 1,
+    luteal:     cycleLength - 1,
   };
+
+  const phases = {};
+  let next = 0;
+  for (const [name, last] of Object.entries(lastDays)) {
+    if (last < next) {
+      phases[name] = { start: null, end: null };
+    } else {
+      phases[name] = { start: addDays(start, next), end: addDays(start, last) };
+      next = last + 1;
+    }
+  }
+  return phases;
 };
 
 /**
  * getAverageCycleLength
- * Calculates the average cycle length from the user's completed cycles.
- * Uses up to the last 6 cycles for accuracy without over-weighting old data.
+ * Averages the user's last 6 completed cycles.
+ * A first cycle has no length yet (nothing to measure from), so it counts
+ * towards `count` but not towards the average.
  *
  * @param {string} userId
- * @returns {{ average: number, count: number }}
+ * @returns {{ average: number|null, count: number }}
  */
 const getAverageCycleLength = async (userId) => {
   const completedCycles = await CycleLog.find({
     userId,
-    endDate:     { $ne: null },
-    cycleLength: { $ne: null },
+    endDate: { $ne: null },
   })
     .sort({ startDate: -1 })
     .limit(6)
     .select('cycleLength');
 
-  if (completedCycles.length === 0) {
-    return { average: null, count: 0 };
-  }
-
-  const total   = completedCycles.reduce((sum, c) => sum + c.cycleLength, 0);
-  const average = Math.round(total / completedCycles.length);
+  const lengths = completedCycles.map((c) => c.cycleLength).filter((length) => length != null);
+  const average = lengths.length > 0
+    ? Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length)
+    : null;
 
   return { average, count: completedCycles.length };
 };
@@ -119,25 +131,23 @@ const determineConfidence = (cycleCount) => {
 /**
  * determineCurrentPhase
  * Determines which phase of the cycle today falls into.
- * Uses the user's average cycle length and last period start date.
+ * Returns null once the period is late: the phase is no longer known.
  *
+ * @param {Date}   today
  * @param {Date}   lastStartDate
- * @param {number} avgCycleLength
- * @param {number} avgPeriodLength  - used for menstrual phase boundary
- * @returns {string} phase name
+ * @param {number} cycleLength
+ * @param {number} periodLength
+ * @returns {string|null} phase name
  */
-const determineCurrentPhase = (lastStartDate, avgCycleLength, avgPeriodLength = 5) => {
-  const today         = todayUTC();
-  const start         = toMidnightUTC(lastStartDate);
-  const currentCycleDay = daysBetween(start, today) + 1; // 1-indexed
+const determineCurrentPhase = (today, lastStartDate, cycleLength, periodLength) => {
+  if (today > addDays(lastStartDate, cycleLength)) return null;
 
-  const ovulationDay  = avgCycleLength - 14;
-  const fertileStart  = ovulationDay - 5;
-
-  if (currentCycleDay <= avgPeriodLength)  return 'menstrual';
-  if (currentCycleDay < fertileStart)      return 'follicular';
-  if (currentCycleDay <= ovulationDay + 1) return 'ovulation';
-  return 'luteal';
+  const phases = calculatePhases(lastStartDate, cycleLength, periodLength);
+  const match  = Object.entries(phases).find(
+    ([, { start, end }]) => start && today >= start && today <= end
+  );
+  // On the day the next period is due, the luteal phase is just finishing
+  return match ? match[0] : 'luteal';
 };
 
 /**
@@ -166,10 +176,10 @@ const validateObjectId = (id, label = 'ID') => {
  *
  * @param {string} userId
  * @param {string|Date} startDate - ISO date string or Date object
+ * @param {Date} today - the user's local date
  * @returns {object} the created cycle document
  */
-export const startCycle = async (userId, startDate) => {
-  const today = todayUTC();
+export const startCycle = async (userId, startDate, today = todayUTC()) => {
   const start = toMidnightUTC(startDate || today);
 
   // Must not be in the future
@@ -192,10 +202,21 @@ export const startCycle = async (userId, startDate) => {
     throw new ApiError(409, 'A cycle is already active. End the current cycle before starting a new one.');
   }
 
+  // Must come after every period already logged
+  const overlapping = await CycleLog.exists({
+    userId,
+    $or: [{ startDate: { $gte: start } }, { endDate: { $gte: start } }],
+  });
+  if (overlapping) {
+    throw new ApiError(409, 'Start date overlaps a period you have already logged');
+  }
+
   const cycle = await CycleLog.create({
     userId,
     startDate: start,
   });
+
+  await User.updateOne({ _id: userId }, { $set: { 'profile.lastPeriodDate': start } });
 
   return cycle.toObject();
 };
@@ -213,9 +234,10 @@ export const startCycle = async (userId, startDate) => {
  * @param {string} cycleId
  * @param {string|Date} endDate
  * @param {string} notes  - optional
+ * @param {Date} today - the user's local date
  * @returns {object} updated cycle document
  */
-export const endCycle = async (userId, cycleId, endDate, notes) => {
+export const endCycle = async (userId, cycleId, endDate, notes, today = todayUTC()) => {
   validateObjectId(cycleId, 'cycle ID');
 
   const cycle = await CycleLog.findById(cycleId);
@@ -234,7 +256,6 @@ export const endCycle = async (userId, cycleId, endDate, notes) => {
 
   const start = toMidnightUTC(cycle.startDate);
   const end   = toMidnightUTC(endDate);
-  const today = todayUTC();
 
   // endDate must be on or after startDate
   if (end < start) {
@@ -283,7 +304,7 @@ export const endCycle = async (userId, cycleId, endDate, notes) => {
 
   // Build update payload
   const updatePayload = {
-    endDate,
+    endDate: end,
     periodLength,
     cycleLength,
     phases,
@@ -291,7 +312,7 @@ export const endCycle = async (userId, cycleId, endDate, notes) => {
   };
 
   if (notes !== undefined) {
-    updatePayload.notes = notes.trim();
+    updatePayload.notes = notes.trim() || null;
   }
 
   const updated = await CycleLog.findByIdAndUpdate(
@@ -337,9 +358,10 @@ export const updateCycleNotes = async (userId, cycleId, notes) => {
  * @param {string} cycleId
  * @param {string|Date} date
  * @param {string} intensity - one of FLOW_INTENSITY values
+ * @param {Date} today - the user's local date
  * @returns {object} { date, intensity }
  */
-export const logFlow = async (userId, cycleId, date, intensity) => {
+export const logFlow = async (userId, cycleId, date, intensity, today = todayUTC()) => {
   validateObjectId(cycleId, 'cycle ID');
 
   const cycle = await CycleLog.findById(cycleId);
@@ -351,7 +373,6 @@ export const logFlow = async (userId, cycleId, date, intensity) => {
 
   const logDate    = toMidnightUTC(date);
   const cycleStart = toMidnightUTC(cycle.startDate);
-  const today      = todayUTC();
 
   // Date must be on or after cycle start
   if (logDate < cycleStart) {
@@ -361,6 +382,10 @@ export const logFlow = async (userId, cycleId, date, intensity) => {
   // Date must not be in the future
   if (logDate > today) {
     throw new ApiError(400, 'Flow date cannot be in the future');
+  }
+
+  if (cycle.endDate && logDate > cycle.endDate) {
+    throw new ApiError(400, 'Flow date cannot be after the period ended');
   }
 
   // Validate intensity enum
@@ -376,11 +401,9 @@ export const logFlow = async (userId, cycleId, date, intensity) => {
     $pull: { flow: { date: logDate } },
   });
 
-  const updated = await CycleLog.findByIdAndUpdate(
-    cycleId,
-    { $push: { flow: { date: logDate, intensity } } },
-    { new: true }
-  );
+  await CycleLog.findByIdAndUpdate(cycleId, {
+    $push: { flow: { date: logDate, intensity } },
+  });
 
   return { date: logDate, intensity };
 };
@@ -460,7 +483,8 @@ export const getCycleById = async (userId, cycleId) => {
 /**
  * getPredictions
  * Calculates next period date, ovulation, fertile window, and current phase.
- * Returns all fields as null if no cycle data exists.
+ * Counts from the latest logged period, or from the date given in onboarding.
+ * Returns the date fields as null if neither exists.
  *
  * Confidence levels (from API.md):
  *  none   → 0 completed cycles
@@ -469,24 +493,35 @@ export const getCycleById = async (userId, cycleId) => {
  *  high   → 3+ completed cycles
  *
  * @param {string} userId
- * @param {number} userCycleLength  - from user profile (fallback)
- * @param {number} userPeriodLength - from user profile (fallback)
+ * @param {object} [options]
+ * @param {number} [options.cycleLength]     - from user profile (fallback)
+ * @param {number} [options.periodLength]    - from user profile
+ * @param {Date}   [options.lastPeriodDate]  - from user profile (onboarding)
+ * @param {Date}   [options.today]           - the user's local date
  * @returns {object} predictions object
  */
-export const getPredictions = async (userId, userCycleLength = 28, userPeriodLength = 5) => {
+export const getPredictions = async (userId, {
+  cycleLength = 28,
+  periodLength = 5,
+  lastPeriodDate = null,
+  today = todayUTC(),
+} = {}) => {
   // Get average from actual logged cycles (most accurate)
   const { average: avgFromLogs, count } = await getAverageCycleLength(userId);
 
   // Use logged average if available, otherwise fall back to user profile setting
-  const avgCycleLength = avgFromLogs || userCycleLength;
+  const avgCycleLength = avgFromLogs || cycleLength;
 
   // Get the most recent cycle to find the last period start date
   const lastCycle = await CycleLog.findOne({ userId })
     .sort({ startDate: -1 })
     .lean();
 
+  // Latest known period start, whichever source it came from
+  const knownStarts = [lastCycle?.startDate, lastPeriodDate].filter(Boolean).map(toMidnightUTC);
+
   // No cycle data at all — return all nulls
-  if (!lastCycle) {
+  if (knownStarts.length === 0) {
     return {
       nextPeriodDate:      null,
       daysUntilNextPeriod: null,
@@ -495,21 +530,23 @@ export const getPredictions = async (userId, userCycleLength = 28, userPeriodLen
       fertileWindowEnd:    null,
       currentPhase:        null,
       currentCycleDay:     null,
+      isLate:              false,
+      daysLate:            0,
       averageCycleLength:  null,
       basedOnCycles:       0,
       confidence:          'none',
     };
   }
 
-  const today           = todayUTC();
-  const lastStart       = toMidnightUTC(lastCycle.startDate);
+  const lastStart = new Date(Math.max(...knownStarts));
 
   // Current cycle day (1-indexed)
   const currentCycleDay = daysBetween(lastStart, today) + 1;
 
   // Next period = last start + average cycle length
   const nextPeriodDate      = addDays(lastStart, avgCycleLength);
-  const daysUntilNextPeriod = daysBetween(today, nextPeriodDate);
+  const isLate              = today > nextPeriodDate;
+  const daysFromDue         = daysBetween(today, nextPeriodDate);
 
   // Ovulation = cycleLength - 14 days from last start
   // (luteal phase is fixed at ~14 days)
@@ -520,15 +557,13 @@ export const getPredictions = async (userId, userCycleLength = 28, userPeriodLen
   const fertileWindowEnd   = addDays(ovulationDate, 1);
 
   // Current phase
-  const currentPhase = determineCurrentPhase(
-    lastStart,
-    avgCycleLength,
-    userPeriodLength
-  );
+  const currentPhase = determineCurrentPhase(today, lastStart, avgCycleLength, periodLength);
 
   return {
     nextPeriodDate,
-    daysUntilNextPeriod: nextPeriodDate >= today ? daysUntilNextPeriod : 0,
+    daysUntilNextPeriod: isLate ? 0 : daysFromDue,
+    isLate,
+    daysLate:            isLate ? daysFromDue : 0,
     ovulationDate,
     fertileWindowStart,
     fertileWindowEnd,

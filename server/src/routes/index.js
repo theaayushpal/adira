@@ -46,8 +46,12 @@ router.use('/bookmarks', bookmarkRoutes);
 
 // ── Phase 5 — Community ───────────────────────────────────────────
 import { postRouter, commentRouter, reactionRouter } from './community.routes.js';
-router.use('/posts',     postRouter);
-router.use('/comments',  commentRouter);
-router.use('/reactions', reactionRouter);
+// Postponed until the core app is stable and reporting/moderation exists.
+// The code is kept; set COMMUNITY_ENABLED=true to switch the routes on.
+if (process.env.COMMUNITY_ENABLED === 'true') {
+  router.use('/posts',     postRouter);
+  router.use('/comments',  commentRouter);
+  router.use('/reactions', reactionRouter);
+}
 
 export default router;

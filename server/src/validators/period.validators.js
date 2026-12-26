@@ -1,5 +1,6 @@
 import { body, param, query } from 'express-validator';
 import { FLOW_INTENSITY, LIMITS } from '../config/constants.js';
+import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
 
 /**
  * period.validators.js
@@ -41,21 +42,16 @@ export const startCycleRules = [
     .isISO8601()
     .withMessage('Start date must be a valid ISO 8601 date (e.g. 2026-07-04)')
     .toDate()
-    .custom((value) => {
-      const today        = new Date();
-      today.setHours(23, 59, 59, 999); // end of today
+    .custom((value, { req }) => {
+      const date = toMidnightUTC(value);
 
       // Must not be in the future
-      if (value > today) {
+      if (date > req.today) {
         throw new Error('Start date cannot be in the future');
       }
 
       // Backdating limit from constants
-      const backdateLimit = new Date();
-      backdateLimit.setDate(backdateLimit.getDate() - LIMITS.BACKDATE_DAYS_MAX);
-      backdateLimit.setHours(0, 0, 0, 0);
-
-      if (value < backdateLimit) {
+      if (date < addDays(req.today, -LIMITS.BACKDATE_DAYS_MAX)) {
         throw new Error(
           `Start date cannot be more than ${LIMITS.BACKDATE_DAYS_MAX} days in the past`
         );
@@ -74,11 +70,8 @@ export const endCycleRules = [
     .isISO8601()
     .withMessage('End date must be a valid ISO 8601 date (e.g. 2026-07-09)')
     .toDate()
-    .custom((value) => {
-      const today = new Date();
-      today.setHours(23, 59, 59, 999);
-
-      if (value > today) {
+    .custom((value, { req }) => {
+      if (toMidnightUTC(value) > req.today) {
         throw new Error('End date cannot be in the future');
       }
 
@@ -92,6 +85,14 @@ export const endCycleRules = [
     .isLength({ max: LIMITS.NOTES_MAX })
     .withMessage(`Notes cannot exceed ${LIMITS.NOTES_MAX} characters`)
     .trim(),
+
+  // Without this, an empty update would erase the saved notes
+  body().custom((value) => {
+    if (value?.endDate === undefined && value?.notes === undefined) {
+      throw new Error('Provide an end date or notes to update');
+    }
+    return true;
+  }),
 ];
 
 // ── POST /cycles/:cycleId/flow ────────────────────────────────────
@@ -104,11 +105,8 @@ export const logFlowRules = [
     .isISO8601()
     .withMessage('Date must be a valid ISO 8601 date')
     .toDate()
-    .custom((value) => {
-      const today = new Date();
-      today.setHours(23, 59, 59, 999);
-
-      if (value > today) {
+    .custom((value, { req }) => {
+      if (toMidnightUTC(value) > req.today) {
         throw new Error('Flow date cannot be in the future');
       }
 

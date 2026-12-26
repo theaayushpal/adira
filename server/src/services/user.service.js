@@ -34,6 +34,19 @@ const calculateAge = (dateOfBirth) => {
   return age;
 };
 
+/**
+ * Throws unless the date of birth is in the past and meets the minimum age.
+ * @param {Date} dob
+ */
+const assertValidDateOfBirth = (dob) => {
+  if (dob >= new Date()) {
+    throw new ApiError(400, 'Date of birth cannot be in the future');
+  }
+  if (calculateAge(dob) < LIMITS.MIN_AGE_YEARS) {
+    throw new ApiError(400, `You must be at least ${LIMITS.MIN_AGE_YEARS} years old`);
+  }
+};
+
 // ── Service functions ─────────────────────────────────────────────
 
 /**
@@ -98,16 +111,7 @@ export const updateProfile = async (userId, updates) => {
   // ── dateOfBirth ───────────────────────────────────────────────────
   if (dateOfBirth !== undefined) {
     const dob = new Date(dateOfBirth);
-
-    if (dob >= new Date()) {
-      throw new ApiError(400, 'Date of birth cannot be in the future');
-    }
-
-    const age = calculateAge(dob);
-    if (age < LIMITS.MIN_AGE_YEARS) {
-      throw new ApiError(400, `You must be at least ${LIMITS.MIN_AGE_YEARS} years old`);
-    }
-
+    assertValidDateOfBirth(dob);
     profileUpdates['profile.dateOfBirth'] = dob;
   }
 
@@ -246,6 +250,8 @@ export const updatePrivacy = async (userId, updates) => {
  */
 export const completeOnboarding = async (userId, data) => {
   const { cycleLength, periodLength, lastPeriodDate, dateOfBirth } = data;
+
+  if (dateOfBirth !== undefined) assertValidDateOfBirth(new Date(dateOfBirth));
 
   const updates = {
     'profile.onboardingDone': true,

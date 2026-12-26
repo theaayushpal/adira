@@ -12,6 +12,9 @@ export const API_BASE_URL = (configuredBase || 'http://localhost:5000/api/v1').r
 
 export const apiUrl = (path) => `${API_BASE_URL}/${String(path).replace(/^\/+/, '')}`;
 
+// The server uses this to work out the user's own calendar date for 'today'.
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 let csrfToken = null;
 
 async function readJson(response) {
@@ -60,7 +63,11 @@ export async function apiRequest(path, { method = 'GET', body, headers = {}, sig
 
   if (isWrite) token = await refreshCsrfToken();
 
-  const requestHeaders = { Accept: 'application/json', ...headers };
+  const requestHeaders = {
+    Accept: 'application/json',
+    ...(timeZone ? { 'X-Timezone': timeZone } : {}),
+    ...headers,
+  };
   if (body !== undefined) requestHeaders['Content-Type'] = 'application/json';
   if (token) requestHeaders['X-CSRF-Token'] = token;
 
@@ -86,5 +93,7 @@ export async function apiRequest(path, { method = 'GET', body, headers = {}, sig
 export const api = {
   get: (path, options) => apiRequest(path, { ...options, method: 'GET' }),
   post: (path, body, options) => apiRequest(path, { ...options, method: 'POST', body }),
+  patch: (path, body, options) => apiRequest(path, { ...options, method: 'PATCH', body }),
+  delete: (path, options) => apiRequest(path, { ...options, method: 'DELETE' }),
 };
 
