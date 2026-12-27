@@ -29,6 +29,19 @@ test('the day a period is due is not counted past the cycle length', () => {
   assert.equal(describeCycle(predictions).due, false);
 });
 
+test('the circle shows the period day, or the days left until the next one', () => {
+  const words = (changes) => {
+    const { before, value, after } = describeCycle({ ...predictions, ...changes }).ring;
+    return [before, value, after].filter(Boolean).join(' ');
+  };
+  assert.equal(words({ currentPhase: 'menstrual', currentCycleDay: 4, daysUntilNextPeriod: 25 }), 'Day 4 of period');
+  assert.equal(words({ daysUntilNextPeriod: 20 }), '20 days to go');
+  assert.equal(words({ daysUntilNextPeriod: 1 }), '1 day to go');
+  assert.equal(words({ daysUntilNextPeriod: 0 }), 'Due today');
+  assert.equal(words({ isLate: true, daysLate: 1, currentPhase: null }), '1 day late');
+  assert.equal(words({ isLate: true, daysLate: 3, currentPhase: null }), '3 days late');
+});
+
 test('a late period is worded gently and shows no outdated dates', () => {
   const cycle = describeCycle({ ...predictions, isLate: true, daysLate: 1, currentPhase: null, currentCycleDay: 30 }, 'en-GB');
   assert.equal(cycle.late, true);

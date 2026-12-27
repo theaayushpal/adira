@@ -13,13 +13,14 @@ import { api } from '../lib/api.js';
 import { cyclePattern, cycleTimeline, days, describeCycle, reminderText } from '../lib/cycle.js';
 
 function CycleRing({ cycle }) {
+  const { before, value, after } = cycle.ring;
   return (
     <div className="cycle-ring">
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="54" />
         <circle className="cycle-ring-on" cx="60" cy="60" r="54" pathLength="1" strokeDasharray={`${cycle.progress} 1`} />
       </svg>
-      <p><span>Cycle day</span> <strong>{cycle.day}</strong> {!cycle.late && !cycle.due && <span>of {days(cycle.length)}</span>}</p>
+      <p>{before && <span>{before} </span>}<strong>{value}</strong> <span>{after}</span></p>
     </div>
   );
 }

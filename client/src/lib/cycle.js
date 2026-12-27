@@ -37,6 +37,7 @@ export function describeCycle(predictions, locale) {
     return {
       day: currentCycleDay,
       length: averageCycleLength,
+      ring: { value: daysLate, after: `${daysLate === 1 ? 'day' : 'days'} late` },
       progress: 1,
       icon: 'calendar',
       title: 'Later than estimated',
@@ -51,13 +52,19 @@ export function describeCycle(predictions, locale) {
   const phase = due
     ? { name: 'Period due today', icon: 'calendar', text: 'This is an estimate. Your period can come earlier or later.' }
     : PHASES[currentPhase];
+  const bleeding = !due && currentPhase === 'menstrual';
+  // The words in the dashboard circle
+  let ring = { value: daysUntilNextPeriod, after: `${daysUntilNextPeriod === 1 ? 'day' : 'days'} to go` };
+  if (due) ring = { value: 'Due', after: 'today' };
+  if (bleeding) ring = { before: 'Day', value: currentCycleDay, after: 'of period' };
   return {
     day: currentCycleDay,
     length: averageCycleLength,
+    ring,
     progress: Math.min(1, currentCycleDay / averageCycleLength),
     icon: phase?.icon ?? 'calendar',
     title: phase?.name ?? 'Your cycle',
-    text: !due && currentPhase === 'menstrual'
+    text: bleeding
       ? `You’re on day ${currentCycleDay} of your period. Take rest if you feel tired.`
       : phase?.text ?? '',
     late: false,
