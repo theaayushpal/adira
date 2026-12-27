@@ -186,10 +186,14 @@ Only `published` articles reach members. The server refuses `reviewed` or `publi
 
 ## 6. Waiting for expert review
 
-- **Doctor (gynaecologist):** all of A and D, "Using Ayurvedic products safely", and "Six period myths in India". Check the emergency advice first.
-- **Mental health professional:** PMDD, PMS and mood, stress.
-- **Ayurveda or Sanskrit scholar:** all of B.
-- **Historian or religion scholar:** all of C.
+Each expert has a Word file in [review-packs](review-packs/) with their articles, points to check and a sign-off page.
+
+- **Doctor (gynaecologist), 23 articles:** menstrual health, wellness, Ayurvedic product safety, period myths, and the reading lists on papers, websites and books.
+- **Mental health professional, 3:** PMDD, PMS and mood, stress.
+- **Ayurveda or Sanskrit scholar, 5:** the old medical texts and their reading list.
+- **Historian or religion scholar, 6:** stories, festivals and beliefs.
+
+"Rajasvala paricharya" is in two packs: the doctor checks the health advice and the scholar checks the texts. It needs both.
 
 ## 7. Testing
 
