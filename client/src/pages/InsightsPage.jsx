@@ -62,7 +62,7 @@ function CycleCards({ cycles: logged }) {
     <div className="insight-row">
       <Card icon="repeat" title="Cycle length" note={missing === 0 && averageText(cycles.average)}>
         {missing > 0
-          ? <NeedsMore to="/period" action="Log a period">Log {missing} more finished {missing === 1 ? 'period' : 'periods'} to see this.</NeedsMore>
+          ? <NeedsMore to="/period" action="Log a period">Log {missing} more {missing === 1 ? 'period' : 'periods'} to see this.</NeedsMore>
           : <BarList bars={cycles.bars} />}
       </Card>
       <Card icon="drop" title="Period length" note={periods.bars.length > 0 && averageText(periods.average)}>

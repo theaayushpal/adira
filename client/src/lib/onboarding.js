@@ -1,7 +1,7 @@
-/** Mirrors LIMITS in server/src/config/constants.js; the server has the final say. The 90 days also apply to logged periods. */
+/** Mirrors LIMITS in server/src/config/constants.js; the server has the final say. */
 export const CYCLE_LENGTH = { min: 20, max: 45, typical: 28 };
 export const PERIOD_LENGTH = { min: 2, max: 10, typical: 5 };
-export const LAST_PERIOD_MAX_DAYS_AGO = 90;
+export const BACKDATE_DAYS_MAX = 183; // 6 months, for periods and symptoms
 
 /** The user's own calendar date as YYYY-MM-DD, `days` from now. */
 export function localDate(days = 0, now = new Date()) {
@@ -33,8 +33,8 @@ export const wholeNumberError = (value, { min, max }, label) => {
 export const lastPeriodError = (date, now = new Date(), alternative = '') => {
   if (!date) return `Choose a date${alternative}.`;
   if (date > localDate(0, now)) return 'This date can’t be in the future.';
-  if (date < localDate(-LAST_PERIOD_MAX_DAYS_AGO, now)) {
-    return `Choose a date in the last ${LAST_PERIOD_MAX_DAYS_AGO} days${alternative}.`;
+  if (date < localDate(-BACKDATE_DAYS_MAX, now)) {
+    return `Choose a date in the last 6 months${alternative}.`;
   }
   return null;
 };

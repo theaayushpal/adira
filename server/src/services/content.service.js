@@ -3,6 +3,7 @@ import EducationalContent from '../models/EducationalContent.js';
 import Bookmark from '../models/Bookmark.js';
 import ApiError from '../utils/ApiError.js';
 import { PAGINATION } from '../config/constants.js';
+import { rankArticles, searchFilter } from '../utils/contentSearch.js';
 
 /**
  * content.service.js
@@ -67,7 +68,7 @@ const buildSortStage = (sort) => {
  * Filters:
  *  - type      → exact enum match
  *  - category  → exact enum match
- *  - search    → case-insensitive match on title, summary OR tags
+ *  - search    → everyday words, best matches first (see contentSearch.js)
  *  - sort      → latest | most_viewed | most_helpful
  *
  * @param {string} userId
@@ -97,29 +98,30 @@ export const getContentFeed = async (userId, filters = {}) => {
   if (type)     query.type     = type;
   if (category) query.category = category;
 
-  // Search: case-insensitive match on title, summary OR tags array
-  if (search) {
-    // Escape symbols so the text is matched literally, never run as a pattern
-    const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    query.$or = [
-      { title: regex },
-      { summary: regex },
-      { tags:  regex },
-    ];
-  }
-
   const sortStage = buildSortStage(sort);
 
-  // ── Execute query + count in parallel ───────────────────────────
-  const [rawItems, totalItems] = await Promise.all([
-    EducationalContent.find(query)
-      .sort(sortStage)
-      .skip(skip)
-      .limit(safeLimit)
-      .select('-body -helpfulVoters -__v') // body not needed for cards
-      .lean(),
-    EducationalContent.countDocuments(query),
-  ]);
+  // ── Execute query + count ────────────────────────────────────────
+  let rawItems;
+  let totalItems;
+  if (search?.trim()) {
+    // Every match is ranked before one page is taken, so the best ones come first
+    const find = (filter) => EducationalContent.find({ ...query, ...filter }).sort(sortStage).select('-helpfulVoters -__v').lean();
+    let matches = await find(searchFilter(search));
+    if (matches.length === 0) matches = await find(searchFilter(search, true)); // no article has every word
+    const ranked = rankArticles(matches, search);
+    totalItems = ranked.length;
+    rawItems = ranked.slice(skip, skip + safeLimit).map(({ body: _text, ...card }) => card);
+  } else {
+    [rawItems, totalItems] = await Promise.all([
+      EducationalContent.find(query)
+        .sort(sortStage)
+        .skip(skip)
+        .limit(safeLimit)
+        .select('-body -helpfulVoters -__v') // body not needed for cards
+        .lean(),
+      EducationalContent.countDocuments(query),
+    ]);
+  }
 
   // ── Attach isBookmarked per item ─────────────────────────────────
   const contentIds    = rawItems.map((item) => item._id.toString());

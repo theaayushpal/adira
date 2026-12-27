@@ -69,7 +69,7 @@
 | PATCH | `/cycles/:cycleId/flow/:date` | Edit a flow entry | Yes |
 | GET | `/cycles/predictions` | Get next period prediction | Yes |
 | GET | `/symptoms` | Get symptom logs (paginated) | Yes |
-| POST | `/symptoms` | Create today's symptom log | Yes |
+| POST | `/symptoms` | Create a symptom log for today or a past day | Yes |
 | PATCH | `/symptoms/:logId` | Update a symptom log | Yes |
 | GET | `/posts` | Get community post feed | Yes |
 | POST | `/posts` | Create a new post | Yes |
@@ -646,7 +646,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `dateOfBirth` | Date (ISO) | No | Cannot be in the future |
 | `cycleLength` | Number | No | Between 20 and 45 |
 | `periodLength` | Number | No | Between 2 and 10 |
-| `lastPeriodDate` | Date (ISO) | No | Within the last 90 days. Refused once periods are logged |
+| `lastPeriodDate` | Date (ISO) | No | Within the last 6 months. Refused once your latest period is a logged one |
+| `useOwnLengths` | Boolean | No | `true`: estimates use `cycleLength` and `periodLength` even when logged periods have an average |
 
 **Validation Rules**
 
@@ -824,7 +825,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | Field | Rule |
 |-------|------|
 | `dateOfBirth` | User must be at least 13 years old. |
-| `lastPeriodDate` | Must not be in the future. Must not be more than 90 days in the past. |
+| `lastPeriodDate` | Must not be in the future. Must not be more than 6 months (183 days) in the past. |
 | `cycleLength` | Integer between 20 and 45 if provided. |
 
 **Success Response — `200 OK`**
@@ -949,7 +950,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
-| `startDate` | Must not be in the future. Must not be more than 90 days in the past (backdating limit). Must not overlap with an active cycle or a period already logged. |
+| `startDate` | Must not be in the future. Must not be more than 6 months (183 days) in the past (backdating limit). Must not overlap with an active cycle or a period already logged. |
 | `endDate` | Optional: saves a finished period. Required when `startDate` is more than 10 days ago. At most 10 days after `startDate`. |
 
 **Success Response — `201 Created`**
@@ -978,7 +979,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Status | Message | When |
 |--------|---------|------|
-| `400` | Validation failed | Future date, >90 days back, or `endDate` missing |
+| `400` | Validation failed | Future date, >6 months back, or `endDate` missing |
 | `409` | A cycle is already active | `endDate` is null on most recent cycle |
 | `401` | Unauthorised | Missing or invalid session cookie |
 
@@ -1065,7 +1066,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `confidence` | `"high"` (3+ cycles logged), `"medium"` (2 cycles), `"low"` (1 cycle), `"none"` (no cycles) |
 | `basedOnCycles` | Number of completed cycles considered (up to 6) |
 | `currentPhase` | `menstrual` while a logged period is still going. `null` once the period is late, because the phase is no longer known |
-| `averageCycleLength`, `averagePeriodLength` | From the last 6 finished periods, or the profile when there are none |
+| `averageCycleLength`, `averagePeriodLength` | From the last 6 periods, or the profile when there are none or `useOwnLengths` is on. The logged averages are always in `loggedCycleLength` and `loggedPeriodLength` |
 | `isLate`, `daysLate` | Set when the predicted date has passed without a new cycle |
 | Starting point | The latest logged period, or `lastPeriodDate` from onboarding when nothing newer is logged |
 
@@ -1248,7 +1249,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ### `POST /symptoms`
 
-**Purpose:** Add a symptom log for today. A day can have several logs, each with its own time.
+**Purpose:** Add a symptom log for today or a past day. A day can have several logs, each with its own time.
 
 | Attribute | Value |
 |-----------|-------|
@@ -1260,6 +1261,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ```json
 {
+  "date": "2026-07-04",
   "time": "18:40",
   "physical": {
     "cramps": 3,
@@ -1294,7 +1296,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
-| `time` | The user's own time, `HH:MM` (24-hour), not later than now. Defaults to now. Logs saved before times existed have `null` |
+| `date` | The user's own date: today (the default) or up to 6 months (183 days) back |
+| `time` | The user's own time, `HH:MM` (24-hour), not later than now when the date is today. Defaults to now. Logs saved before times existed have `null` |
 | `physical.cramps` | Integer 0–5 |
 | `physical.fatigue` | Integer 0–5 |
 | `physical.customSymptoms` | Array of strings, max 10 items, each max 50 chars |
@@ -1306,7 +1309,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `lifestyle.waterIntake` | Integer 0–30 |
 | `lifestyle.diet` | Max 200 chars |
 
-**Server behaviour:** Automatically checks for an active `cycle_log` and sets `cycleLogId` if found.
+**Server behaviour:** Automatically checks for a `cycle_log` on that date and sets `cycleLogId` if found.
 
 **Success Response — `201 Created`**
 
@@ -1331,7 +1334,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ### `PATCH /symptoms/:logId`
 
-**Purpose:** Update an existing symptom log. `time` can be changed; the day stays the same.
+**Purpose:** Update an existing symptom log. `date` and `time` can be changed too.
 
 | Attribute | Value |
 |-----------|-------|
@@ -1921,7 +1924,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `limit` | Number | `12` | — |
 | `type` | String | — | Enum: `myth_vs_reality`, `article`, `faq`, `tip` |
 | `category` | String | — | Enum: `menstrual_health`, `ayurveda`, `history_culture`, `wellness`, `reading` |
-| `search` | String | — | Searches title, summary and tags (not full-text) |
+| `search` | String | — | Everyday words, best matches first. Looks in the title, tags, summary and text, and knows common other names (PCOD, period pain) |
 | `sort` | String | `latest` | Options: `latest`, `most_viewed`, `most_helpful` |
 
 **Success Response — `200 OK`**

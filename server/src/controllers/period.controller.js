@@ -91,12 +91,13 @@ export const getActive = asyncHandler(async (req, res) => {
  * Falls back to user profile cycle/period length for new users.
  */
 export const getCyclePredictions = asyncHandler(async (req, res) => {
-  const { cycleLength, periodLength, lastPeriodDate } = req.user.profile;
+  const { cycleLength, periodLength, lastPeriodDate, useOwnLengths } = req.user.profile;
 
   const predictions = await getPredictions(req.user._id.toString(), {
     cycleLength,
     periodLength,
     lastPeriodDate,
+    useOwnLengths,
     today: req.today,
   });
 

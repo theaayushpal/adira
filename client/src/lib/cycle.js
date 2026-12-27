@@ -30,7 +30,7 @@ export function describeCycle(predictions, locale) {
     fertileWindowStart, fertileWindowEnd, currentPhase, basedOnCycles,
   } = predictions;
   const source = basedOnCycles > 0
-    ? 'Estimated from the periods you have logged.'
+    ? `Estimated from the periods you have logged${predictions.useOwnLengths ? ' and the lengths you set in Settings' : ''}.`
     : `Estimated from the details you entered and a ${averageCycleLength}-day cycle.`;
 
   if (isLate) {
@@ -87,13 +87,15 @@ export const dateRangeError = (date, min, max) => {
   return min === max ? `The date must be ${shortDate(min)}.` : `Choose a date from ${shortDate(min)} to ${shortDate(max)}.`;
 };
 
-/** Where each part of the current cycle sits on a bar from 0 to 1, or null without a date to count from. */
+/** Where each part of the current cycle sits on a bar from 0 to 1, or null without a date to count from.
+ * A late cycle is still going, so its bar reaches today. */
 export function cycleTimeline(predictions, locale) {
   if (!predictions?.nextPeriodDate) return null;
-  const { nextPeriodDate, averageCycleLength: length, currentCycleDay, ovulationDate, fertileWindowStart, fertileWindowEnd } = predictions;
+  const { nextPeriodDate, averageCycleLength, isLate, currentCycleDay, ovulationDate, fertileWindowStart, fertileWindowEnd } = predictions;
+  const length = isLate ? currentCycleDay : averageCycleLength;
   // A period that is still going can already be longer than usual
   const periodLength = Math.max(predictions.averagePeriodLength, predictions.currentPhase === 'menstrual' ? currentCycleDay : 0);
-  const start = addDays(dateOnly(nextPeriodDate), -length);
+  const start = addDays(dateOnly(nextPeriodDate), -averageCycleLength);
   const end = addDays(start, length - 1);
   const offset = (value) => (Date.parse(dateOnly(value)) - Date.parse(start)) / DAY;
   const part = (first, last) => ({ from: Math.max(0, offset(first) / length), to: Math.min(1, (offset(last) + 1) / length) });
@@ -103,7 +105,7 @@ export function cycleTimeline(predictions, locale) {
     period: part(start, addDays(start, periodLength - 1)),
     fertile: part(fertileWindowStart, fertileWindowEnd),
     ovulation: part(ovulationDate, ovulationDate),
-    today: predictions.isLate ? null : Math.min(1, (currentCycleDay - 0.5) / length), // the due day sits at the very end
+    today: Math.min(1, (currentCycleDay - 0.5) / length), // the due day sits at the very end
     description: `Cycle from ${text(start, end)}. Period ${text(start, addDays(start, periodLength - 1))}. `
       + `Fertile window ${text(fertileWindowStart, fertileWindowEnd)}. Ovulation around ${shortDate(ovulationDate, locale)}.`,
   };
@@ -123,6 +125,18 @@ export function reminderText(predictions, preferences) {
   return `Reminder: your next period may start ${inDays(predictions.daysUntilNextPeriod)}.`;
 }
 
+/** The lengths behind the estimate: the average of the logged periods, or the user's own numbers. */
+export function usedLengths(profile, predictions) {
+  const { loggedCycleLength, loggedPeriodLength } = predictions ?? {};
+  const hasAverage = Boolean(loggedCycleLength || loggedPeriodLength);
+  const own = { cycleLength: profile.cycleLength, periodLength: profile.periodLength };
+  const logged = {
+    cycleLength: loggedCycleLength ?? own.cycleLength,
+    periodLength: Math.min(loggedPeriodLength ?? own.periodLength, PERIOD_LENGTH.max),
+  };
+  return { hasAverage, logged, used: hasAverage && !profile.useOwnLengths ? logged : own };
+}
+
 /** Only the cycle details that differ from the saved profile, ready to send. */
 export function changedCycleDetails({ lastPeriodDate, cycleLength, periodLength }, profile) {
   const changes = {};
@@ -132,7 +146,7 @@ export function changedCycleDetails({ lastPeriodDate, cycleLength, periodLength 
   return changes;
 }
 
-/** Checks only what changed, so a saved date that is now over 90 days old does not block other edits. */
+/** Checks only what changed, so a saved date that is now over 6 months old does not block other edits. */
 export function cycleDetailErrors(changes, now = new Date()) {
   const checks = {
     lastPeriodDate: (value) => lastPeriodError(value, now),

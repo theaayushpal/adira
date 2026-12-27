@@ -26,15 +26,15 @@ import asyncHandler from '../utils/asyncHandler.js';
 
 /**
  * create
- * Creates a symptom log for today. A day can have several.
+ * Creates a symptom log for today or a past day. A day can have several.
  * Partial body accepted — no field is required.
  */
 export const create = asyncHandler(async (req, res) => {
-  const { time, physical, emotional, lifestyle } = req.body;
+  const { date, time, physical, emotional, lifestyle } = req.body;
 
   const log = await createLog(
     req.user._id.toString(),
-    { time, physical, emotional, lifestyle },
+    { date, time, physical, emotional, lifestyle },
     { today: req.today, time: req.time }
   );
 
@@ -49,12 +49,12 @@ export const create = asyncHandler(async (req, res) => {
  * Only fields present in the body are updated — PATCH semantics.
  */
 export const update = asyncHandler(async (req, res) => {
-  const { time, physical, emotional, lifestyle } = req.body;
+  const { date, time, physical, emotional, lifestyle } = req.body;
 
   const log = await updateLog(
     req.user._id.toString(),
     req.params.logId,
-    { time, physical, emotional, lifestyle },
+    { date, time, physical, emotional, lifestyle },
     { today: req.today, time: req.time }
   );
 

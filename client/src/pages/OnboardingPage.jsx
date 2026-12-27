@@ -10,7 +10,7 @@ import useFieldErrors from '../components/form/useFieldErrors.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { fieldErrors } from '../lib/formErrors.js';
 import {
-  CYCLE_LENGTH, LAST_PERIOD_MAX_DAYS_AGO, PERIOD_LENGTH, STEPS,
+  BACKDATE_DAYS_MAX, CYCLE_LENGTH, PERIOD_LENGTH, STEPS,
   formatDate, initialAnswers, localDate, toPayload, validateStep,
 } from '../lib/onboarding.js';
 
@@ -110,7 +110,7 @@ export default function OnboardingPage() {
           {step === 'lastPeriod' && (
             <>
               <Field id="last-period" label="First day of your last period" name="lastPeriodDate" type="date"
-                min={localDate(-LAST_PERIOD_MAX_DAYS_AGO)} max={localDate()} value={answers.lastPeriodDate}
+                min={localDate(-BACKDATE_DAYS_MAX)} max={localDate()} value={answers.lastPeriodDate}
                 onChange={update} disabled={answers.dateUnknown} error={errors.lastPeriodDate}
                 help="Your best guess is fine." />
               <CheckboxField id="date-unknown" className="check-panel" name="dateUnknown" label="I don’t remember"

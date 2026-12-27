@@ -879,8 +879,21 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .choice-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: inherit; }
 .choice-pair .choices { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: 0.25rem; }
 .choice-pair .choices span { min-width: 0; padding: 0; }
-.time-save { display: grid; grid-template-columns: minmax(8.5rem, 12rem) auto; justify-content: space-between; align-items: start; gap: 1rem; }
-.time-save .form-actions { flex-wrap: nowrap; margin-top: 1.65rem; }
+.time-save { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; }
+.time-save > .field:first-child { flex: 1 1 9rem; max-width: 12rem; }
+.time-save .form-actions { flex: 1 0 auto; justify-content: flex-end; max-width: 100%; }
+.time-field { min-width: 0; }
+.time-field legend { color: var(--text-dark); font-size: 0.88rem; font-weight: 600; line-height: 1.4; }
+.time-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.4rem; }
+.time-parts .field-box { width: 3.7rem; margin: 0; }
+.time-parts select {
+  padding: 0 1.4rem 0 0.7rem; cursor: pointer; font-variant-numeric: tabular-nums;
+  background: #fff right 0.55rem center / 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b1e3f' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+}
+.half-day { display: flex; height: var(--control); padding: 3px; border: 1px solid var(--field-line); border-radius: 12px; background: #fff; }
+.half-day button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0 0.6rem; border: none; border-radius: 9px; background: none; color: var(--text-mid); font: inherit; font-size: 0.86rem; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+.half-day button:hover { background: var(--cream); }
+.half-day button[aria-pressed="true"] { background: var(--burgundy); color: #fff; }
 .symptom-card > .auth-message { margin: 1rem 0 0; }
 .more-fields[open] summary { margin-bottom: 1rem; }
 .more-fields > * + * { margin-top: 1rem; }
@@ -932,19 +945,14 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
   .symptoms-split { grid-template: auto 1fr / minmax(0, 7fr) minmax(0, 3fr); }
   .symptoms-split .symptom-card { align-self: start; }
   .symptoms-split .log-card { grid-area: 1 / 2 / span 2; }
-  .symptoms .log-details :is(.time-save, .field-pair) { grid-template-columns: 1fr; }
-  .symptoms .log-details .form-actions { flex-wrap: wrap; margin-top: 0; }
+  .symptoms .log-details .field-pair { grid-template-columns: 1fr; }
 }
 @container (min-width: 900px) and (max-width: 1060px) {
   .symptoms-split .log-card { padding: 1.25rem 0.8rem; }
   .symptoms .log-entry { gap: 0.5rem; padding: 0.7rem 0.2rem; }
   .symptoms .log-number { width: 32px; height: 32px; }
 }
-@container (max-width: 400px) {
-  .symptoms .time-save { grid-template-columns: minmax(0, 1fr); }
-  .symptoms .time-save .form-actions { margin-top: 0; }
-}
-@media (max-width: 520px) { .log-details .time-save { grid-template-columns: 1fr; } .log-details .time-save .form-actions { flex-wrap: wrap; margin-top: 0; } .history-row { flex-direction: column; } .history-row .row-actions { margin: 0 0 0 -0.6rem; } }
+@media (max-width: 520px) { .history-row { flex-direction: column; } .history-row .row-actions { margin: 0 0 0 -0.6rem; } }
 @media (max-width: 420px) { .field-pair { grid-template-columns: 1fr; } .choices { gap: 0.4rem; } .choices span { min-width: 40px; padding: 0 0.8rem; } }
 
 /* ── ADIRA Learn and Ask ADIRA ── */
@@ -1037,3 +1045,16 @@ h2 + .article-list { margin-top: 0.8rem; }
 .insight-facts dd { color: var(--text-dark); font-weight: 600; }
 .insight-facts dd span { margin-left: 0.5rem; color: var(--text-mid); font-size: 0.8rem; font-weight: 400; }
 @media (max-width: 640px) { .insight-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Questions, crash message and text buttons ── */
+.confirm-dialog { width: min(100% - 2.5rem, 400px); margin: auto; padding: 1.4rem; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--text-mid); box-shadow: 0 24px 60px #3a10203d; }
+.confirm-dialog::backdrop { background: #2b101a73; }
+.confirm-dialog h2 { color: var(--text-dark); font-size: 1.15rem; font-weight: 600; }
+.confirm-dialog p { margin: 0.5rem 0 1.2rem; font-size: 0.93rem; line-height: 1.55; }
+.confirm-dialog .form-actions { justify-content: flex-end; }
+.confirm-dialog .form-actions button { min-height: 44px; padding: 0 1.2rem; }
+.crash { display: grid; place-items: center; width: min(100% - 2.5rem, 480px); min-height: 60vh; margin: 0 auto; }
+.crash .auth-card { display: grid; gap: 0.9rem; }
+.crash h1 { color: var(--text-dark); font-size: 1.5rem; }
+.link-button { min-height: 32px; padding: 0; border: none; background: none; color: var(--burgundy); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-button:disabled { cursor: wait; opacity: 0.72; }

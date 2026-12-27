@@ -15,13 +15,13 @@ test('age must be confirmed before continuing', () => {
   assert.deepEqual(validateStep('welcome', { ...initialAnswers, ageConfirmed: true }), {});
 });
 
-test('last period accepts today to 90 days ago, or not remembered', () => {
+test('last period accepts today to 6 months ago, or not remembered', () => {
   const check = (lastPeriodDate, dateUnknown = false) =>
     Object.keys(validateStep('lastPeriod', { ...initialAnswers, lastPeriodDate, dateUnknown }, now)).length === 0;
   assert.equal(check(localDate(0, now)), true);
-  assert.equal(check(localDate(-90, now)), true);
+  assert.equal(check(localDate(-183, now)), true);
   assert.equal(check(localDate(1, now)), false);
-  assert.equal(check(localDate(-91, now)), false);
+  assert.equal(check(localDate(-184, now)), false);
   assert.equal(check(''), false);
   assert.equal(check('', true), true);
 });

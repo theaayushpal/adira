@@ -10,10 +10,11 @@ import SubmitButton from '../components/form/SubmitButton.jsx';
 import ToggleField from '../components/form/ToggleField.jsx';
 import useFieldErrors from '../components/form/useFieldErrors.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCycle } from '../context/CycleContext.jsx';
 import usePages from '../lib/usePages.js';
-import { changedCycleDetails, cycleDetailErrors, dateOnly, days } from '../lib/cycle.js';
+import { changedCycleDetails, cycleDetailErrors, dateOnly, days, usedLengths } from '../lib/cycle.js';
 import { fieldErrors } from '../lib/formErrors.js';
-import { CYCLE_LENGTH, LAST_PERIOD_MAX_DAYS_AGO, PERIOD_LENGTH, localDate } from '../lib/onboarding.js';
+import { BACKDATE_DAYS_MAX, CYCLE_LENGTH, PERIOD_LENGTH, localDate } from '../lib/onboarding.js';
 
 const REMINDER_DAYS = [1, 2, 3, 5, 7]; // REMINDER_DAYS_OPTIONS on the server
 
@@ -128,14 +129,50 @@ function Details({ user, updateProfile }) {
   );
 }
 
+/** Says where the lengths in the form come from, and switches back to the logged average. */
+function LengthSource({ isOwn, logged, updateProfile }) {
+  const [state, setState] = useState({ pending: false, error: '' });
+  async function useAverage() {
+    setState({ pending: true, error: '' });
+    try {
+      await updateProfile({ useOwnLengths: false });
+      setState({ pending: false, error: '' });
+    } catch (error) {
+      setState({ pending: false, error: error.message });
+    }
+  }
+  if (!isOwn) {
+    return <p className="info-note"><Icon name="info" />These lengths are the average of the periods you logged. Change them to use your own numbers instead.</p>;
+  }
+  return (
+    <div className="info-note">
+      <Icon name="info" />
+      <div>
+        <p>Your estimates use your own numbers. The periods you logged average a {logged.cycleLength}-day cycle and a {logged.periodLength}-day period.</p>
+        <button className="link-button" type="button" onClick={useAverage} disabled={state.pending}>{state.pending ? 'Saving…' : 'Use my logged average'}</button>
+        <FormMessage>{state.error}</FormMessage>
+      </div>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const { user, updateProfile, updatePreferences } = useAuth();
   const { profile, preferences } = user;
-  const hasLogged = usePages('/cycles', 1).items?.length > 0; // the date then comes from the log
+  const { predictions } = useCycle();
+  const [newest] = usePages('/cycles', 1).items ?? [];
+  const fromLog = Boolean(newest) && dateOnly(newest.startDate) >= dateOnly(profile.lastPeriodDate);
+  const { hasAverage, logged, used } = usedLengths(profile, predictions);
 
   function prepareCycle(form) {
-    const changes = changedCycleDetails(Object.fromEntries(form), profile);
-    return { changes, errors: cycleDetailErrors(changes) };
+    const values = Object.fromEntries(form);
+    const changes = changedCycleDetails(values, { ...profile, ...used });
+    // With a logged average, changing one length means using both numbers in the form
+    if (hasAverage && (changes.cycleLength !== undefined || changes.periodLength !== undefined)) {
+      Object.assign(changes, { cycleLength: values.cycleLength, periodLength: values.periodLength });
+    }
+    const errors = cycleDetailErrors(changes);
+    return { changes: hasAverage && changes.cycleLength !== undefined ? { ...changes, useOwnLengths: true } : changes, errors };
   }
 
   function prepareReminders(form) {
@@ -170,15 +207,16 @@ export default function ProfilePage() {
             {(errors) => (
               <>
                 <Field id="profile-last-period" label="First day of your last period" name="lastPeriodDate" type="date"
-                  min={localDate(-LAST_PERIOD_MAX_DAYS_AGO)} max={localDate()} defaultValue={dateOnly(profile.lastPeriodDate)}
-                  error={errors.lastPeriodDate} readOnly={hasLogged}
-                  help={hasLogged ? 'This comes from the periods you log in Cycle Tracker.' : 'Your best guess is fine.'} />
-                <NumberField id="profile-cycle-length" label="Cycle length (days)" name="cycleLength"
-                  min={CYCLE_LENGTH.min} max={CYCLE_LENGTH.max} defaultValue={profile.cycleLength} error={errors.cycleLength}
+                  min={localDate(-BACKDATE_DAYS_MAX)} max={localDate()} defaultValue={dateOnly(profile.lastPeriodDate)}
+                  error={errors.lastPeriodDate} readOnly={fromLog}
+                  help={fromLog ? 'This comes from the periods you log in Cycle Tracker.' : 'Your best guess is fine.'} />
+                <NumberField key={`cycle-${used.cycleLength}`} id="profile-cycle-length" label="Cycle length (days)" name="cycleLength"
+                  min={CYCLE_LENGTH.min} max={CYCLE_LENGTH.max} defaultValue={used.cycleLength} error={errors.cycleLength}
                   help="From the first day of one period to the day before the next." />
-                <NumberField id="profile-period-length" label="Period length (days)" name="periodLength"
-                  min={PERIOD_LENGTH.min} max={PERIOD_LENGTH.max} defaultValue={profile.periodLength} error={errors.periodLength}
+                <NumberField key={`period-${used.periodLength}`} id="profile-period-length" label="Period length (days)" name="periodLength"
+                  min={PERIOD_LENGTH.min} max={PERIOD_LENGTH.max} defaultValue={used.periodLength} error={errors.periodLength}
                   help="How many days you usually bleed." />
+                {hasAverage && <LengthSource isOwn={profile.useOwnLengths} logged={logged} updateProfile={updateProfile} />}
               </>
             )}
           </ProfileForm>

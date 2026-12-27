@@ -26,6 +26,10 @@ const profileSchema = new mongoose.Schema(
     cycleLength:    { type: Number,  default: 28, min: 20, max: 45 },
     periodLength:   { type: Number,  default: 5,  min: 2,  max: 10 },
     lastPeriodDate: { type: Date,    default: null },
+    // The last period date the user typed in, kept because logged periods replace lastPeriodDate
+    statedPeriodDate: { type: Date,  default: null },
+    // Estimates use cycleLength and periodLength even when logged periods have an average
+    useOwnLengths:  { type: Boolean, default: false },
     onboardingDone: { type: Boolean, default: false },
     // When the user confirmed they meet the minimum age; null for older accounts
     ageConfirmedAt: { type: Date,    default: null },

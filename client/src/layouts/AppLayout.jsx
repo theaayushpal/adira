@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 import { PageBackdrop } from '../components/Illustrations.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import Sidebar from '../components/Sidebar.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
+import UnsavedGuard from '../components/UnsavedGuard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isAuthPath } from '../lib/authPaths.js';
 import { pageTitle } from '../lib/pageTitles.js';
@@ -32,9 +34,12 @@ export default function AppLayout() {
       <div className={home ? 'page' : `page page-app${member ? ' page-member' : ''}`}>
         <SiteHeader />
         {member && <Sidebar />}
-        <main id="main-content"><Suspense fallback={null}><Outlet /></Suspense></main>
+        <main id="main-content">
+          <ErrorBoundary resetKey={pathname}><Suspense fallback={null}><Outlet /></Suspense></ErrorBoundary>
+        </main>
         {!focused && <SiteFooter />}
       </div>
+      <UnsavedGuard />
     </>
   );
 }

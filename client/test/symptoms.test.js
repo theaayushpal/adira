@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cyclePattern, cycleTimeline, dateRangeError } from '../src/lib/cycle.js';
-import { entryDate, formatTime, logTags, logTime, longDate, readSymptoms, timeError } from '../src/lib/symptoms.js';
+import { entryDate, formatTime, fromTwelveHour, logTags, logTime, longDate, readSymptoms, timeError, toTwelveHour } from '../src/lib/symptoms.js';
 
 const form = (values) => new Map(Object.entries(values));
 
@@ -19,7 +19,8 @@ test('the timeline places each part of a 28-day cycle', () => {
   assert.equal(cycleTimeline({ nextPeriodDate: null }), null);
   assert.equal(cycleTimeline({ ...predictions, currentPhase: 'menstrual', currentCycleDay: 8 }).period.to, 8 / 28); // longer than usual
   assert.equal(cycleTimeline({ ...predictions, currentCycleDay: 29 }).today, 1); // due today
-  assert.equal(cycleTimeline({ ...predictions, currentCycleDay: 30, isLate: true }).today, null);
+  const late = cycleTimeline({ ...predictions, currentCycleDay: 56, isLate: true }, 'en-US'); // the bar reaches today
+  assert.deepEqual([late.range, late.today, late.period.to], ['Dec 25 – Feb 18', 55.5 / 56, 5 / 56]);
 });
 
 test('the cycle pattern waits for the server to judge it', () => {
@@ -65,4 +66,12 @@ test('times are shown, and cannot be later than now on the same day', () => {
   assert.match(timeError('09:06', true, now), /hasn’t happened/);
   assert.equal(timeError('23:00', false, now), null);
   assert.equal(timeError('', false, now), 'Choose a time.');
+});
+
+test('times change between the 12-hour and 24-hour clock', () => {
+  for (const [time, hour, half] of [['00:05', 12, 'AM'], ['06:40', 6, 'AM'], ['12:00', 12, 'PM'], ['23:59', 11, 'PM']]) {
+    const parts = toTwelveHour(time);
+    assert.deepEqual([parts.hour, parts.half], [hour, half]);
+    assert.equal(fromTwelveHour(parts), time);
+  }
 });

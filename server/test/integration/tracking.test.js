@@ -23,6 +23,9 @@ const addCycle = (client, start, end, cycleLength = null) => CycleLog.create({
   userId: client.userId, startDate: isoDay(start), endDate: end === null ? null : isoDay(end), cycleLength,
 });
 
+const logPeriod = async (client, start, end) =>
+  (await client.post('/cycles', { startDate: isoDay(start), endDate: isoDay(end) })).body.data.cycle;
+
 // ── Onboarding and profile ───────────────────────────────────────
 
 test('onboarding dates produce a first prediction', async () => {
@@ -63,7 +66,7 @@ test('the last period date can be added later, until periods are logged', async 
   assert.equal((await predictions(client)).currentCycleDay, 21);
 
   assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(2) })).status, 400);
-  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-91) })).status, 400);
+  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-184) })).status, 400);
 
   await addCycle(client, -5, null);
   assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-3) })).status, 409);
@@ -122,18 +125,19 @@ test('a new cycle cannot overlap a logged period', async () => {
 test('an older period needs its last day, and can fill a gap', async () => {
   const client = await newUser();
   const log = (start, end) => client.post('/cycles', { startDate: isoDay(start), ...(end !== undefined && { endDate: isoDay(end) }) });
-  assert.equal((await log(-91, -87)).status, 400);
+  assert.equal((await log(-184, -180)).status, 400);
   assert.equal((await log(-11)).status, 400);
+  assert.equal((await log(-183, -179)).status, 201); // 6 months
   assert.equal((await log(-90, -86)).status, 201);
   assert.equal((await log(-34, -30)).status, 201);
   assert.equal((await log(-2)).status, 201); // still going
 
-  // The gap of 56 days is not averaged, so only the 32 days before the active one could be
-  assert.equal((await predictions(client)).averageCycleLength, 28);
+  // The gaps of 93 and 56 days are not averaged, so only the 32 days before the active one are
+  assert.equal((await predictions(client)).averageCycleLength, 32);
   const filled = await log(-62, -58);
   assert.equal(filled.status, 201);
   assert.equal(filled.body.data.cycle.periodLength, 5);
-  assert.deepEqual((await client.get('/cycles')).body.data.items.map((item) => item.cycleLength), [null, 28, 28, null]);
+  assert.deepEqual((await client.get('/cycles')).body.data.items.map((item) => item.cycleLength), [32, 28, 28, 93, null]);
 
   assert.equal((await log(-60, -56)).status, 409);
   assert.equal((await log(-4, -1)).status, 409); // overlaps the active one
@@ -314,6 +318,41 @@ test('deleting a period updates the estimate and keeps the symptom log', async (
   assert.equal((await predictions(client)).nextPeriodDate, null);
 });
 
+test('a newer last period date from sign-up is kept when older periods are added or deleted', async () => {
+  const client = await newUser();
+  await client.post('/users/me/onboarding', { lastPeriodDate: isoDay(-5), ageConfirmed: true });
+  const estimate = async () => { const p = await predictions(client); return [p.currentCycleDay, day(p.nextPeriodDate ?? '')]; };
+  const signUp = await estimate();
+  assert.deepEqual(signUp, [6, isoDay(23)]);
+
+  const older = await logPeriod(client, -38, -34);
+  assert.deepEqual(await estimate(), signUp);
+  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-6) })).status, 200); // still the user's own date
+  assert.deepEqual(await estimate(), [7, isoDay(22)]);
+
+  const same = await logPeriod(client, -8, -4); // the same period with better dates
+  assert.deepEqual(await estimate(), [9, isoDay(22)]); // 30 days between the two logged periods
+  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-5) })).status, 409);
+
+  await client.delete(`/cycles/${same._id}`);
+  await client.delete(`/cycles/${older._id}`);
+  assert.deepEqual(await estimate(), [7, isoDay(22)]);
+});
+
+test('your own lengths replace the logged average only when you choose them', async () => {
+  const client = await newUser();
+  for (const start of [-63, -34, -5]) await logPeriod(client, start, start + 3);
+  const lengths = async () => { const p = await predictions(client); return [p.averageCycleLength, p.averagePeriodLength]; };
+  assert.deepEqual(await lengths(), [29, 4]);
+  await client.patch('/users/me', { cycleLength: 35, periodLength: 8, useOwnLengths: true });
+  assert.deepEqual(await lengths(), [35, 8]);
+  const p = await predictions(client);
+  assert.deepEqual([p.loggedCycleLength, p.loggedPeriodLength, day(p.nextPeriodDate)], [29, 4, isoDay(30)]);
+  await client.patch('/users/me', { useOwnLengths: false });
+  assert.deepEqual(await lengths(), [29, 4]);
+  assert.equal((await client.patch('/users/me', { useOwnLengths: 'maybe' })).status, 400);
+});
+
 test("users cannot see or change each other's cycles", async () => {
   const owner = await newUser();
   const other = await newUser();
@@ -375,6 +414,22 @@ test('a day can hold several logs, newest first, each with its time', async () =
   assert.deepEqual([changed.status, changed.body.data.log.time, changed.body.data.log.physical.nausea], [200, '23:59', true]);
 });
 
+test('past symptoms can be logged up to 6 months back, and belong to that day', async () => {
+  const client = await newUser();
+  const period = await logPeriod(client, -40, -36);
+  const add = (body) => client.post('/symptoms', { physical: { cramps: 3 }, ...body });
+  const past = await add({ date: isoDay(-38), time: '23:59' });
+  assert.equal(past.status, 201, JSON.stringify(past.body));
+  const { log } = past.body.data;
+  assert.deepEqual([day(log.date), log.time, log.cycleLogId], [isoDay(-38), '23:59', period._id]);
+  assert.equal((await add({ date: isoDay(-183) })).status, 201);
+  for (const date of [isoDay(-184), isoDay(2), 'yesterday', '', null]) assert.equal((await add({ date })).status, 400, `date ${date}`);
+
+  const moved = await client.patch(`/symptoms/${log._id}`, { date: isoDay(-30) });
+  assert.deepEqual([moved.status, day(moved.body.data.log.date), moved.body.data.log.cycleLogId], [200, isoDay(-30), null]);
+  assert.equal((await client.get('/symptoms')).body.data.items.length, 2);
+});
+
 test('the old one-log-per-day rule can be removed without losing logs', async () => {
   const { default: SymptomLog } = await import('../../src/models/SymptomLog.js');
   const { removeOneLogPerDayRule } = await import('../../scripts/allow-several-logs.js');
@@ -414,6 +469,6 @@ test("'today' follows the user's time zone", async () => {
 test('future dates and unknown time zones are handled', async () => {
   const client = await newUser({ timeZone: 'Not/AZone' });
   assert.equal((await client.post('/cycles', { startDate: isoDay(2) })).status, 400);
-  assert.equal((await client.post('/cycles', { startDate: isoDay(-91) })).status, 400);
+  assert.equal((await client.post('/cycles', { startDate: isoDay(-184) })).status, 400);
   assert.equal((await client.post('/cycles', { startDate: isoDay(0) })).status, 201);
 });

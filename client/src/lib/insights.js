@@ -5,18 +5,20 @@ import { SYMPTOMS, logTags, logValue } from './symptoms.js';
 export const PERIODS_NEEDED = 3;
 export const LOGS_NEEDED = 5;
 export const RANGES = [30, 90];
-const RECENT = 6; // the server also averages the last 6 ended periods
+const RECENT = 6; // the server also averages the last 6
 
 const average = (numbers) => (numbers.length ? numbers.reduce((sum, number) => sum + number, 0) / numbers.length : null);
 const oneDecimal = (number) => String(Math.round(number * 10) / 10);
 
-/** Cycle and period lengths from the newest cycles, oldest first. */
+/** Cycle and period lengths from the newest cycles, oldest first. A period that is still going
+ * already ends the cycle before it, so only its own length has to wait. */
 export function cycleInsights(cycles, locale) {
   const ended = cycles.filter(({ endDate }) => endDate).slice(0, RECENT).reverse();
-  const measured = ended.filter(({ cycleLength }) => cycleLength != null);
+  const recent = cycles.slice(0, RECENT).reverse();
+  const measured = recent.filter(({ cycleLength }) => cycleLength != null);
   const mean = (numbers) => (numbers.length ? Math.round(average(numbers)) : null);
   return {
-    missing: Math.max(0, PERIODS_NEEDED - ended.length),
+    missing: Math.max(0, PERIODS_NEEDED - recent.length),
     cycles: {
       average: mean(measured.map(({ cycleLength }) => cycleLength).filter(isUsualLength)),
       // A length is counted up to the next period, so its cycle began that many days earlier

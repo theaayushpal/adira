@@ -1,5 +1,6 @@
 import { body, param, query } from 'express-validator';
 import { MOODS, LIMITS, PAGINATION, TIME_OF_DAY } from '../config/constants.js';
+import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
 
 /**
  * symptom.validators.js
@@ -32,6 +33,20 @@ const booleanField = (fieldPath, label) =>
     .isBoolean()
     .withMessage(`${label} must be a boolean`)
     .toBoolean();
+
+// ── The user's own calendar date: today or up to 6 months back ───
+const dateRule = body('date')
+  .optional()
+  .isISO8601({ strict: true })
+  .withMessage('Choose a date')
+  .bail()
+  .toDate()
+  .custom((value, { req }) => {
+    const date = toMidnightUTC(value);
+    if (date > req.today) throw new Error('This date can’t be in the future');
+    if (date < addDays(req.today, -LIMITS.BACKDATE_DAYS_MAX)) throw new Error('Choose a date in the last 6 months');
+    return true;
+  });
 
 // ── The user's own time of day ───────────────────────────────────
 const timeRule = body('time')
@@ -129,12 +144,12 @@ const symptomBodyRules = [
 ];
 
 // ── POST /symptoms ────────────────────────────────────────────────
-export const createLogRules = [timeRule, ...symptomBodyRules];
+export const createLogRules = [dateRule, timeRule, ...symptomBodyRules];
 
 // ── PATCH /symptoms/:logId ────────────────────────────────────────
 export const updateLogRules = [
   ...logIdRules,
-  timeRule,
+  dateRule, timeRule,
   ...symptomBodyRules,
 ];
 

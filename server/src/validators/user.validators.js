@@ -31,9 +31,9 @@ const lastPeriodDateRule = () =>
       if (date > req.today) {
         throw new Error('Last period date cannot be in the future');
       }
-      // Must not be more than 90 days in the past (API.md rule)
-      if (date < addDays(req.today, -90)) {
-        throw new Error('Last period date cannot be more than 90 days in the past');
+      // Must not be more than 6 months in the past (API.md rule)
+      if (date < addDays(req.today, -LIMITS.BACKDATE_DAYS_MAX)) {
+        throw new Error('Last period date cannot be more than 6 months in the past');
       }
       return true;
     });
@@ -87,6 +87,11 @@ export const updateProfileRules = [
       `Period length must be between ${LIMITS.PERIOD_LENGTH_MIN} and ${LIMITS.PERIOD_LENGTH_MAX} days`
     )
     .toInt(),
+
+  body('useOwnLengths')
+    .optional()
+    .isBoolean({ strict: true })
+    .withMessage('useOwnLengths must be true or false'),
 
   lastPeriodDateRule(),
 ];

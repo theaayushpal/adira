@@ -76,6 +76,14 @@ export function logTags(log) {
 export const localTime = (now = new Date()) =>
   [now.getHours(), now.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':');
 
+/** "18:40" as { hour: 6, minute: '40', half: 'PM' }, and back again. */
+export const toTwelveHour = (time) => {
+  const [hour, minute] = time.split(':');
+  return { hour: hour % 12 || 12, minute, half: hour < 12 ? 'AM' : 'PM' };
+};
+export const fromTwelveHour = ({ hour, minute, half }) =>
+  `${String((hour % 12) + (half === 'PM' ? 12 : 0)).padStart(2, '0')}:${minute}`;
+
 /** An entry's time. Entries from before times could be chosen use the moment they were first saved. */
 export const logTime = (log) => log.time ?? localTime(new Date(log.createdAt));
 

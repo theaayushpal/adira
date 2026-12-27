@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
-import { dateOnly } from '../lib/cycle.js';
-import { localDate } from '../lib/onboarding.js';
+import { dateOnly, shortDate } from '../lib/cycle.js';
+import { BACKDATE_DAYS_MAX, lastPeriodError as dateError, localDate } from '../lib/onboarding.js';
 import {
   ENERGY, MOODS, NOTES_MAX, SEVERITY, SLEEP_MAX, SYMPTOMS, WATER_MAX,
   formatTime, localTime, logTime, logValue, readSymptoms, tickedSymptoms, timeError,
 } from '../lib/symptoms.js';
+import { useUnsaved } from '../lib/unsaved.js';
 import Icon from './Icon.jsx';
 import CheckboxField from './form/CheckboxField.jsx';
 import ChoiceField from './form/ChoiceField.jsx';
@@ -14,6 +15,7 @@ import Field from './form/Field.jsx';
 import FormMessage from './form/FormMessage.jsx';
 import NumberField from './form/NumberField.jsx';
 import SubmitButton from './form/SubmitButton.jsx';
+import TimeField from './form/TimeField.jsx';
 import useSubmit from './form/useSubmit.js';
 
 /** The clock as { today, time }, kept current while the page stays open, also past midnight. */
@@ -30,23 +32,35 @@ export function useClock() {
   return clock;
 }
 
-/** Adds an entry for today, or edits `log`. An untouched time means "now". */
+const WHEN = ['date', 'time']; // the clock changes these by itself
+
+/** Adds an entry, or edits `log`. An untouched date and time mean "now". */
 export default function SymptomForm({ log, onSaved, onCancel }) {
   const { withSession } = useAuth();
   const clock = useClock();
+  const savedDate = log ? dateOnly(log.date) : null;
+  const [chosenDate, setChosenDate] = useState(savedDate);
   const [chosenTime, setChosenTime] = useState(log ? logTime(log) : null);
   const { errors, message, pending, formProps } = useSubmit((form) => {
     const { data, errors: problems } = readSymptoms(form);
+    if (chosenDate !== savedDate) {
+      data.date = chosenDate;
+      const problem = dateError(chosenDate);
+      if (problem) problems.date = problem;
+    }
     if (chosenTime !== null) {
       data.time = chosenTime;
-      const problem = timeError(chosenTime, !log || dateOnly(log.date) === localDate());
+      const problem = timeError(chosenTime, (chosenDate ?? localDate()) === localDate());
       if (problem) problems.time = problem;
     }
     return { data, errors: problems };
   }, async (data) => {
     const response = await withSession(() => (log ? api.patch(`/symptoms/${log._id}`, data) : api.post('/symptoms', data)));
-    await onSaved(log ? 'Your changes are saved.' : `Saved for ${formatTime(response.data.log.time)} today.`);
+    const { date, time } = response.data.log;
+    const day = dateOnly(date) === localDate() ? 'today' : `on ${shortDate(date)}`;
+    await onSaved(log ? 'Your changes are saved.' : `Saved for ${formatTime(time)} ${day}.`);
   });
+  useUnsaved(formProps.ref, WHEN);
   const prefix = log?._id ?? 'new';
   const field = (path) => ({ id: `${prefix}-${path.replace('.', '-')}`, name: path, error: errors[path] });
   const choice = (path) => ({ ...field(path), clearable: true, selected: logValue(log, path) });
@@ -73,8 +87,9 @@ export default function SymptomForm({ log, onSaved, onCancel }) {
       </details>
       <FormMessage type={message?.type}>{message?.text}</FormMessage>
       <div className="time-save">
-        <Field id={`${prefix}-time`} label="Time" name="time" type="time" value={chosenTime ?? clock.time}
-          onChange={(event) => setChosenTime(event.target.value)} error={errors.time} />
+        <Field id={`${prefix}-date`} label="Date" name="date" type="date" min={localDate(-BACKDATE_DAYS_MAX)} max={clock.today}
+          value={chosenDate ?? clock.today} onChange={(event) => setChosenDate(event.target.value)} error={errors.date} />
+        <TimeField id={`${prefix}-time`} value={chosenTime ?? clock.time} onChange={setChosenTime} error={errors.time} />
         <div className="form-actions">
           <SubmitButton pending={pending} pendingLabel="Saving…">{log ? 'Save changes' : 'Save symptoms'}</SubmitButton>
           {onCancel && <button className="btn-secondary" type="button" onClick={onCancel} disabled={pending}>Cancel</button>}

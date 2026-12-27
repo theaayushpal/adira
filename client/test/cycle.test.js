@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changedCycleDetails, cycleDetailErrors, describeCycle, reminderText } from '../src/lib/cycle.js';
+import { changedCycleDetails, cycleDetailErrors, describeCycle, reminderText, usedLengths } from '../src/lib/cycle.js';
 
 const predictions = {
   nextPeriodDate: '2026-03-20T00:00:00.000Z', daysUntilNextPeriod: 3, isLate: false, daysLate: 0,
@@ -57,4 +57,12 @@ test('only changed cycle details are checked and sent', () => {
   const wrong = { lastPeriodDate: '2026-03-11', cycleLength: '60', periodLength: '' };
   assert.deepEqual(Object.keys(cycleDetailErrors(changedCycleDetails(wrong, profile), now)), Object.keys(wrong));
   assert.deepEqual(changedCycleDetails({ ...same, lastPeriodDate: '' }, { ...profile, lastPeriodDate: null }), {});
+});
+
+test('the lengths in use are the logged average, unless the user chose their own', () => {
+  const profile = { cycleLength: 35, periodLength: 8 };
+  const logged = { loggedCycleLength: 29, loggedPeriodLength: 11 };
+  assert.deepEqual(usedLengths(profile, { loggedCycleLength: null, loggedPeriodLength: null }), { hasAverage: false, logged: profile, used: profile });
+  assert.deepEqual(usedLengths(profile, logged).used, { cycleLength: 29, periodLength: 10 }); // 10 is the most the form accepts
+  assert.deepEqual(usedLengths({ ...profile, useOwnLengths: true }, logged).used, profile);
 });

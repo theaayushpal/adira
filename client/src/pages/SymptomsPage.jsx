@@ -26,7 +26,7 @@ export default function SymptomsPage() {
       <div className="symptoms-split">
         <header className="page-intro">
           <h1>Symptoms</h1>
-          <p>{longDate(today)}. Log how you feel, as often as you like.</p>
+          <p>{longDate(today)}. Log how you feel today, or on a day you missed.</p>
         </header>
         <section className="auth-card symptom-card" aria-label="Log symptoms" onChange={() => setNotice('')}>
           <SymptomForm key={savedCount} onSaved={afterSave} />

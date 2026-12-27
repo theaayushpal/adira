@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { markDays, monthDays, moveMonth, periodStatus, pickDay } from '../src/lib/calendar.js';
+import { closePeriodQuestion, markDays, monthDays, moveMonth, periodStatus, pickDay } from '../src/lib/calendar.js';
 
 const midnight = (date) => `${date}T00:00:00.000Z`;
 const cycle = (start, end, flow = []) => ({
@@ -58,4 +58,13 @@ test('the headline follows the period and the estimate', () => {
   assert.equal(title(predictions), 'Next period in 4 days');
   assert.equal(title({ ...predictions, daysUntilNextPeriod: 0 }), 'Period due today');
   assert.equal(title({ ...predictions, isLate: true, daysLate: 1 }), '1 day later than estimated');
+});
+
+test('a period very close to another one is questioned', () => {
+  const logged = [{ ...cycle('2026-12-03', '2026-12-05'), _id: 'a' }, { ...cycle('2026-11-01', '2026-11-05'), _id: 'b' }];
+  assert.match(closePeriodQuestion('2026-12-15', logged, undefined, 'en-GB'), /12 days after your period of 3 Dec/);
+  assert.match(closePeriodQuestion('2026-10-25', logged, undefined, 'en-GB'), /7 days before your period of 1 Nov/);
+  assert.equal(closePeriodQuestion('2026-12-23', logged), null);
+  assert.equal(closePeriodQuestion('2026-12-06', logged, 'a'), null); // moving the same period
+  assert.equal(closePeriodQuestion('2026-12-06', []), null);
 });

@@ -11,7 +11,7 @@ import { PAGINATION } from '../config/constants.js';
  * No req/res — pure data in, data out.
  *
  * Functions:
- *  - createLog         → add a symptom log for today
+ *  - createLog         → add a symptom log for today or a past day
  *  - updateLog         → partial update an existing log (PATCH semantics)
  *  - deleteLog         → hard delete a log with ownership check
  *  - getHistory        → paginated history with date + cycle filters
@@ -79,8 +79,9 @@ const assertNotLater = (date, time, now) => {
  */
 const buildUpdatePayload = (body) => {
   const set = {};
-  const { time, physical, emotional, lifestyle } = body;
+  const { date, time, physical, emotional, lifestyle } = body;
 
+  if (date !== undefined) set.date = toMidnightUTC(date);
   if (time !== undefined) set.time = time;
 
   if (physical) {
@@ -122,25 +123,24 @@ const buildUpdatePayload = (body) => {
 
 /**
  * createLog
- * Creates a symptom log for today. A day can have several logs.
- * Auto-links to active cycle if one exists.
+ * Creates a symptom log. A day can have several logs.
+ * Auto-links to the period on that day, if there is one.
  *
  * @param {string} userId
- * @param {object} body - { time, physical, emotional, lifestyle }; time defaults to now
+ * @param {object} body - { date, time, physical, emotional, lifestyle }; date defaults to today and time to now
  * @param {{ today: Date, time: string }} now - the user's local date and time
  * @returns {object} created log document
  */
 export const createLog = async (userId, body, now) => {
-  const { today } = now;
   const { time = now.time, physical, emotional, lifestyle } = body;
-  assertNotLater(today, time, now);
+  const date = body.date ? toMidnightUTC(body.date) : now.today;
+  assertNotLater(date, time, now);
 
-  // Auto-link to active cycle if one exists
-  const cycleLogId = await findActiveCycleId(userId, today);
+  const cycleLogId = await findActiveCycleId(userId, date);
 
   const log = await SymptomLog.create({
     userId,
-    date:      today,
+    date,
     time,
     cycleLogId,
     physical:  { ...physical, customSymptoms: physical?.customSymptoms ?? [] },
@@ -159,7 +159,7 @@ export const createLog = async (userId, body, now) => {
  *
  * @param {string} userId
  * @param {string} logId
- * @param {object} body - { time, physical, emotional, lifestyle }
+ * @param {object} body - { date, time, physical, emotional, lifestyle }
  * @param {{ today: Date, time: string }} now - the user's local date and time
  * @returns {object} updated log document
  */
@@ -176,8 +176,9 @@ export const updateLog = async (userId, logId, body, now) => {
     throw new ApiError(403, 'You do not have permission to update this log');
   }
 
-  if (body.time) assertNotLater(log.date, body.time, now);
   const setPayload = buildUpdatePayload(body);
+  if (setPayload.time || setPayload.date) assertNotLater(setPayload.date ?? log.date, setPayload.time ?? log.time, now);
+  if (setPayload.date) setPayload.cycleLogId = await findActiveCycleId(userId, setPayload.date);
 
   // Nothing provided — return log unchanged
   if (Object.keys(setPayload).length === 0) {

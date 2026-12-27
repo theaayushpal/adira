@@ -15,7 +15,7 @@ test('cycle lengths are oldest first, and a skipped month is shown but not avera
   assert.equal(missing, 0);
   assert.equal(cycles.average, 29);
   assert.deepEqual(cycles.bars.map(({ label, value, note }) => [label, value, note]),
-    [['From 3 Feb', 28, null], ['From 3 Mar', 30, null], ['From 2 Apr', 60, 'not counted']]);
+    [['From 3 Feb', 28, null], ['From 3 Mar', 30, null], ['From 2 Apr', 60, 'not counted'], ['From 1 Jun', 30, null]]);
   assert.equal(periods.average, 5);
   assert.deepEqual(periods.bars.map(({ value }) => value), [5, 5, 6, 4]);
 });

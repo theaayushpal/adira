@@ -1,4 +1,5 @@
 import { addDays, dateOnly, days, shortDate } from './cycle.js';
+import { CYCLE_LENGTH } from './onboarding.js';
 
 export const PERIOD_DAYS_AFTER_START = 10; // the longest period the server accepts
 
@@ -59,6 +60,16 @@ export function pickDay(range, date, marks) {
   const canEnd = range && !range.end && date >= range.start && date <= addDays(range.start, PERIOD_DAYS_AFTER_START)
     && !Object.entries(marks).some(([day, { kind }]) => kind === 'period' && day > range.start && day < date);
   return canEnd ? { start: range.start, end: date } : { start: date, end: null };
+}
+
+/** A question to ask when a period starts very close to another one, or null. `ownId` is the period being edited. */
+export function closePeriodQuestion(start, cycles, ownId, locale) {
+  const gaps = cycles.filter(({ _id }) => _id !== ownId)
+    .map(({ startDate }) => ({ startDate, gap: (Date.parse(start) - Date.parse(dateOnly(startDate))) / 86_400_000 }))
+    .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap));
+  const [nearest] = gaps;
+  if (!nearest || nearest.gap === 0 || Math.abs(nearest.gap) >= CYCLE_LENGTH.min) return null;
+  return `This starts only ${days(Math.abs(nearest.gap))} ${nearest.gap > 0 ? 'after' : 'before'} your period of ${shortDate(nearest.startDate, locale)}. Save it as a separate period?`;
 }
 
 /** The headline of the Cycle Tracker. */

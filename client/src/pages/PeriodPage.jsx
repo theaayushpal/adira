@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import HistoryCard from '../components/HistoryCard.jsx';
 import Icon from '../components/Icon.jsx';
 import PeriodCalendar from '../components/PeriodCalendar.jsx';
@@ -9,9 +10,9 @@ import useSubmit from '../components/form/useSubmit.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCycle } from '../context/CycleContext.jsx';
 import { api } from '../lib/api.js';
-import { PERIOD_DAYS_AFTER_START, lastPeriodDay, markDays, periodStatus, pickDay } from '../lib/calendar.js';
+import { PERIOD_DAYS_AFTER_START, closePeriodQuestion, lastPeriodDay, markDays, periodStatus, pickDay } from '../lib/calendar.js';
 import { addDays, dateOnly, dateRangeError, days, describeCycle, isUsualLength, shortDate } from '../lib/cycle.js';
-import { LAST_PERIOD_MAX_DAYS_AGO, localDate } from '../lib/onboarding.js';
+import { BACKDATE_DAYS_MAX, localDate } from '../lib/onboarding.js';
 import { longDate } from '../lib/symptoms.js';
 import usePages from '../lib/usePages.js';
 
@@ -27,6 +28,9 @@ const ENDED = 'Period saved. You can change its dates or add notes in “Your pe
 
 /** Keeps only the errors that have a message. */
 const problems = (checks) => Object.fromEntries(Object.entries(checks).filter(([, message]) => message));
+
+/** `(start, ownId)` gives false when a period is very close to another one and the user decides not to save it. */
+const ConfirmStart = createContext(async () => true);
 
 /** Runs a one-tap save, and reports whether it is busy or failed. */
 function useAction() {
@@ -89,9 +93,13 @@ function StatusCard({ predictions, active, today, canStart, notice, onSaved, onF
   const { pending, error, run } = useAction();
   const { title, text } = periodStatus(predictions, active, today);
   const cycle = describeCycle(predictions);
+  const confirmStart = useContext(ConfirmStart);
   const canUseToday = active && lastPeriodDay(active, today) === today;
-  const start = () => run(() => api.post('/cycles', { startDate: localDate() }),
-    () => onSaved('Period started. If this was a mistake, delete it in “Your periods” below.'));
+  async function start() {
+    if (!await confirmStart(localDate())) return;
+    await run(() => api.post('/cycles', { startDate: localDate() }),
+      () => onSaved('Period started. If this was a mistake, delete it in “Your periods” below.'));
+  }
   const end = () => run(() => api.patch(`/cycles/${active._id}`, { endDate: localDate() }), () => onSaved(ENDED));
 
   return (
@@ -118,7 +126,10 @@ function DayPanel({ picked, marks, active, today, notice, onSaved, onFlow, onCle
   const { pending, error, run } = useAction();
   const { date, range } = picked;
   const cycle = date && marks[date]?.cycle;
-  const save = (data, text) => run(() => api.post('/cycles', data), () => onSaved(text));
+  const confirmStart = useContext(ConfirmStart);
+  const save = async (data, text) => {
+    if (await confirmStart(data.startDate)) await run(() => api.post('/cycles', data), () => onSaved(text));
+  };
   const clear = <button className="btn-secondary" type="button" onClick={onClear} disabled={pending}>Clear</button>;
 
   if (cycle) {
@@ -176,7 +187,8 @@ function DayPanel({ picked, marks, active, today, notice, onSaved, onFlow, onCle
 /** Logs a period by typing its dates. `finished` asks for a period that is over, so its last day is required. */
 function LogForm({ finished, onSaved, onCancel }) {
   const { withSession } = useAuth();
-  const min = localDate(-LAST_PERIOD_MAX_DAYS_AGO);
+  const confirmStart = useContext(ConfirmStart);
+  const min = localDate(-BACKDATE_DAYS_MAX);
   const today = localDate();
   const { errors, message, pending, formProps } = useSubmit((form) => {
     const startDate = form.get('startDate');
@@ -190,6 +202,7 @@ function LogForm({ finished, onSaved, onCancel }) {
     }
     return { data: { startDate, ...(endDate && { endDate }) }, errors: problems(checks) };
   }, async (data) => {
+    if (!await confirmStart(data.startDate)) return;
     await withSession(() => api.post('/cycles', data));
     await onSaved(data.endDate ? 'Period saved and your estimate is updated.' : 'Period started. You can add your flow each day.');
   });
@@ -198,7 +211,7 @@ function LogForm({ finished, onSaved, onCancel }) {
     <form {...formProps}>
       <div className="field-pair">
         <Field id="period-start" label="First day" name="startDate" type="date" min={min} max={today}
-          defaultValue={finished ? '' : today} autoFocus error={errors.startDate} help={`Up to ${LAST_PERIOD_MAX_DAYS_AGO} days ago.`} />
+          defaultValue={finished ? '' : today} autoFocus error={errors.startDate} help="Up to 6 months ago." />
         <Field id="period-end" label={finished ? 'Last day' : 'Last day (optional)'} name="endDate" type="date" min={min} max={today}
           error={errors.endDate} help={finished ? undefined : 'Leave empty if it’s still going.'} />
       </div>
@@ -214,6 +227,7 @@ function LogForm({ finished, onSaved, onCancel }) {
 /** Corrects the dates and notes of a logged period. An active one has no last day yet. */
 function EditForm({ item: cycle, onSaved, onCancel }) {
   const { withSession } = useAuth();
+  const confirmStart = useContext(ConfirmStart);
   const id = (field) => `${field}-${cycle._id}`;
   const oldStart = dateOnly(cycle.startDate);
   const today = localDate();
@@ -230,6 +244,7 @@ function EditForm({ item: cycle, onSaved, onCancel }) {
     }
     return { data, errors: problems(checks) };
   }, async (data) => {
+    if (data.startDate !== oldStart && !await confirmStart(data.startDate, cycle._id)) return;
     await withSession(() => api.patch(`/cycles/${cycle._id}`, data));
     await onSaved('Your changes are saved and your estimate is updated.');
   });
@@ -278,11 +293,20 @@ export default function PeriodPage() {
   const history = usePages('/cycles', 10);
   const [picked, setPicked] = useState(NOTHING); // a logged day, or the days of a new period
   const [notice, setNotice] = useState({});
+  const [question, setQuestion] = useState(null); // { text, answer }, while asking about a period close to another
   const cardsRef = useRef(null);
   const today = localDate();
   const cycles = history.items ?? [];
   const active = cycles.find(({ endDate }) => !endDate);
   const marks = markDays(cycles, predictions, today);
+
+  async function confirmStart(start, ownId) {
+    const text = closePeriodQuestion(start, cycles, ownId);
+    if (!text) return true;
+    const isSure = await new Promise((answer) => { setQuestion({ text, answer }); });
+    setQuestion(null);
+    return isSure;
+  }
 
   // Refreshing the user also updates the estimate
   const refresh = () => Promise.allSettled([history.reload(), refreshUser()]);
@@ -299,28 +323,34 @@ export default function PeriodPage() {
   }
 
   return (
-    <div className="member-page tracker">
-      <header className="page-intro">
-        <h1>Cycle Tracker</h1>
-        <p>Log your period so your estimates are based on real dates.</p>
-      </header>
-      {history.items && (
-        <div ref={cardsRef} tabIndex={-1} className="tracker-cards">
-          <section className="auth-card calendar-card" aria-label="Period calendar">
-            <PeriodCalendar marks={marks} today={today} firstDay={localDate(-LAST_PERIOD_MAX_DAYS_AGO)}
-              selected={picked.date} range={picked.range} onPick={pick} />
-            <p className="field-help">Tap a period day to add its flow. To add a period you missed, tap its first day, then its last day.</p>
-          </section>
-          <DayPanel key={`${picked.date}-${picked.range?.start}-${picked.range?.end}`} picked={picked} marks={marks} active={active} today={today}
-            notice={notice.calendar} onSaved={afterSave('calendar')} onFlow={afterFlow} onClear={() => setPicked(NOTHING)} />
-          <StatusCard predictions={predictions} active={active} today={today} canStart={!active && marks[today]?.kind !== 'period'} notice={notice.status} onSaved={afterSave('status')} onFlow={afterFlow} />
-        </div>
-      )}
-      <HistoryCard title="Your periods" empty="Periods you log will appear here." list={history} describe={describePeriod}
-        path="/cycles" noun="period" deleteText="Delete this period and its flow? This can’t be undone. Your symptom logs stay."
-        deletedText="Period deleted and your estimate is updated." EditForm={EditForm}
-        addLabel="Log Period" AddForm={active ? LogFinishedForm : LogForm} hideMessage={Boolean(notice.status || notice.calendar)}
-        onChanged={async () => { setNotice({}); setPicked(NOTHING); await refresh(); }} />
-    </div>
+    <ConfirmStart value={confirmStart}>
+      <div className="member-page tracker">
+        <header className="page-intro">
+          <h1>Cycle Tracker</h1>
+          <p>Log your period so your estimates are based on real dates.</p>
+        </header>
+        {history.items && (
+          <div ref={cardsRef} tabIndex={-1} className="tracker-cards">
+            <section className="auth-card calendar-card" aria-label="Period calendar">
+              <PeriodCalendar marks={marks} today={today} firstDay={localDate(-BACKDATE_DAYS_MAX)}
+                selected={picked.date} range={picked.range} onPick={pick} />
+              <p className="field-help">Tap a period day to add its flow. To add a period you missed, tap its first day, then its last day.</p>
+            </section>
+            <DayPanel key={`${picked.date}-${picked.range?.start}-${picked.range?.end}`} picked={picked} marks={marks} active={active} today={today}
+              notice={notice.calendar} onSaved={afterSave('calendar')} onFlow={afterFlow} onClear={() => setPicked(NOTHING)} />
+            <StatusCard predictions={predictions} active={active} today={today} canStart={!active && marks[today]?.kind !== 'period'} notice={notice.status} onSaved={afterSave('status')} onFlow={afterFlow} />
+          </div>
+        )}
+        <HistoryCard title="Your periods" empty="Periods you log will appear here." list={history} describe={describePeriod}
+          path="/cycles" noun="period" deleteText="Delete this period and its flow? This can’t be undone. Your symptom logs stay."
+          deletedText="Period deleted and your estimate is updated." EditForm={EditForm}
+          addLabel="Log Period" AddForm={active ? LogFinishedForm : LogForm} hideMessage={Boolean(notice.status || notice.calendar)}
+          onChanged={async () => { setNotice({}); setPicked(NOTHING); await refresh(); }} />
+        {question && (
+          <ConfirmDialog title="Are you sure?" text={question.text} confirmLabel="Yes, save" cancelLabel="Go back"
+            onConfirm={() => question.answer(true)} onCancel={() => question.answer(false)} />
+        )}
+      </div>
+    </ConfirmStart>
   );
 }

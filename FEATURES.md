@@ -289,7 +289,7 @@ Most period tracking apps today fall into one of two failure modes: they are eit
 **Functional Requirements:**
 
 - [ ] "Period started today" quick-action on dashboard
-- [ ] Allow backdating start date by up to 90 days
+- [ ] Allow backdating start date by up to 6 months
 - [ ] "Period ended today" quick-action when period is active
 - [ ] Creates a new `cycle_logs` document on start
 - [ ] Updates `endDate` and calculates `periodLength` on end

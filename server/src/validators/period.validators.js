@@ -66,9 +66,7 @@ export const startCycleRules = [
 
       // Backdating limit from constants
       if (date < addDays(req.today, -LIMITS.BACKDATE_DAYS_MAX)) {
-        throw new Error(
-          `Start date cannot be more than ${LIMITS.BACKDATE_DAYS_MAX} days in the past`
-        );
+        throw new Error('Start date cannot be more than 6 months in the past');
       }
 
       return true;

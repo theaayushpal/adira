@@ -3,6 +3,7 @@ import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { LIMITS } from '../config/constants.js';
 import { toMidnightUTC } from '../utils/dateHelpers.js';
+import { latestPeriodStart } from './period.service.js';
 
 /**
  * user.service.js
@@ -75,14 +76,14 @@ export const getUserById = async (userId) => {
  * Handles username uniqueness check and age validation.
  *
  * Editable fields (from API.md PATCH /users/me):
- *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate
+ *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths
  *
  * @param {string} userId
- * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate }
+ * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths }
  * @returns {object} updated safe user object
  */
 export const updateProfile = async (userId, updates) => {
-  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate } = updates;
+  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths } = updates;
 
   // Build the update payload — only include provided fields
   const profileUpdates  = {};
@@ -118,12 +119,16 @@ export const updateProfile = async (userId, updates) => {
   }
 
   // ── lastPeriodDate ────────────────────────────────────────────────
-  // Once periods are logged, the log is the source for this date
+  // Once the newest period is a logged one, the log is the source for this date
   if (lastPeriodDate !== undefined) {
-    if (await CycleLog.exists({ userId })) {
+    const stated = toMidnightUTC(lastPeriodDate);
+    const newest = await CycleLog.findOne({ userId }).sort({ startDate: -1 }).select('startDate').lean();
+    const { profile } = await User.findById(userId).select('profile.lastPeriodDate');
+    if (newest && newest.startDate >= profile.lastPeriodDate) {
       throw new ApiError(409, 'Your last period date now comes from the periods you have logged');
     }
-    profileUpdates['profile.lastPeriodDate'] = toMidnightUTC(lastPeriodDate);
+    profileUpdates['profile.statedPeriodDate'] = stated;
+    profileUpdates['profile.lastPeriodDate'] = latestPeriodStart(newest?.startDate, stated);
   }
 
   // ── cycleLength and periodLength ──────────────────────────────────
@@ -133,6 +138,10 @@ export const updateProfile = async (userId, updates) => {
 
   if (periodLength !== undefined) {
     profileUpdates['profile.periodLength'] = periodLength;
+  }
+
+  if (useOwnLengths !== undefined) {
+    profileUpdates['profile.useOwnLengths'] = useOwnLengths;
   }
 
   // Cross-field validation — periodLength must be less than cycleLength
