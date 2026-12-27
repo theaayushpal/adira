@@ -29,7 +29,7 @@ test('onboarding dates produce a first prediction', async () => {
   const client = await newUser();
   assert.equal((await predictions(client)).nextPeriodDate, null);
   const saved = await client.post('/users/me/onboarding', {
-    lastPeriodDate: isoDay(-10), cycleLength: 30, periodLength: 4, dateOfBirth: '2000-05-12',
+    lastPeriodDate: isoDay(-10), cycleLength: 30, periodLength: 4, dateOfBirth: '2000-05-12', ageConfirmed: true,
   });
   assert.equal(saved.status, 200);
   const p = await predictions(client);
@@ -40,14 +40,39 @@ test('onboarding dates produce a first prediction', async () => {
   assert.equal(p.confidence, 'none');
 });
 
-test('onboarding can be skipped with no body', async () => {
+test('cycle questions can be skipped, but the age confirmation cannot', async () => {
   const client = await newUser();
-  assert.equal((await client.post('/users/me/onboarding')).status, 200);
+  for (const body of [undefined, { ageConfirmed: false }, { ageConfirmed: 'true' }]) {
+    const refused = await client.post('/users/me/onboarding', body);
+    assert.equal(refused.status, 400);
+    assert.equal(refused.body.errors[0].field, 'ageConfirmed');
+  }
+  assert.equal((await client.get('/users/me')).body.data.user.profile.onboardingDone, false);
+
+  assert.equal((await client.post('/users/me/onboarding', { ageConfirmed: true })).status, 200);
+  const { profile } = (await client.get('/users/me')).body.data.user;
+  assert.equal(profile.onboardingDone, true);
+  assert.ok(profile.ageConfirmedAt);
+  assert.equal(profile.lastPeriodDate, null);
+});
+
+test('the last period date can be added later, until periods are logged', async () => {
+  const client = await newUser();
+  const updated = await client.patch('/users/me', { lastPeriodDate: isoDay(-20) });
+  assert.equal(updated.status, 200, JSON.stringify(updated.body));
+  assert.equal((await predictions(client)).currentCycleDay, 21);
+
+  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(2) })).status, 400);
+  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-91) })).status, 400);
+
+  await addCycle(client, -5, null);
+  assert.equal((await client.patch('/users/me', { lastPeriodDate: isoDay(-3) })).status, 409);
+  assert.equal((await client.patch('/users/me', { cycleLength: 30 })).status, 200);
 });
 
 test('onboarding enforces the minimum age', async () => {
   const client = await newUser();
-  const result = await client.post('/users/me/onboarding', { dateOfBirth: isoDay(-365 * 5) });
+  const result = await client.post('/users/me/onboarding', { dateOfBirth: isoDay(-365 * 5), ageConfirmed: true });
   assert.equal(result.status, 400);
   assert.equal((await client.get('/users/me')).body.data.user.profile.onboardingDone, false);
 });
@@ -212,7 +237,7 @@ test("'today' follows the user's time zone", async () => {
   for (const timeZone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
     const client = await newUser({ timeZone });
     const today = localDay(timeZone);
-    const onboarded = await client.post('/users/me/onboarding', { lastPeriodDate: today });
+    const onboarded = await client.post('/users/me/onboarding', { lastPeriodDate: today, ageConfirmed: true });
     assert.equal(onboarded.status, 200, JSON.stringify(onboarded.body));
     const cycle = await client.post('/cycles', { startDate: today });
     assert.equal(cycle.status, 201, JSON.stringify(cycle.body));

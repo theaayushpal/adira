@@ -46,7 +46,7 @@ export const getMe = asyncHandler(async (req, res) => {
  * Only fields present in req.body are updated — PATCH semantics.
  */
 export const updateMe = asyncHandler(async (req, res) => {
-  const { name, username, dateOfBirth, cycleLength, periodLength } = req.body;
+  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate } = req.body;
 
   const user = await updateProfile(req.user._id.toString(), {
     name,
@@ -54,6 +54,7 @@ export const updateMe = asyncHandler(async (req, res) => {
     dateOfBirth,
     cycleLength,
     periodLength,
+    lastPeriodDate,
   });
 
   return ApiResponse.send(res, 200, 'Profile updated', { user });
@@ -102,7 +103,7 @@ export const updateMyPrivacy = asyncHandler(async (req, res) => {
 /**
  * onboarding
  * Saves initial cycle data and marks onboarding as complete.
- * All fields are optional — empty body is valid (skip path).
+ * Cycle fields are optional (skip path); the validator requires ageConfirmed.
  * Always returns { onboardingDone: true } on success.
  */
 export const onboarding = asyncHandler(async (req, res) => {

@@ -18,6 +18,26 @@ import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
  * in user.service.js where DB values can be read for context.
  */
 
+// Shared by onboarding and profile updates
+const lastPeriodDateRule = () =>
+  body('lastPeriodDate')
+    .optional()
+    .isISO8601()
+    .withMessage('Last period date must be a valid ISO 8601 date')
+    .toDate()
+    .custom((value, { req }) => {
+      // Must not be in the future (in the user's own time zone)
+      const date = toMidnightUTC(value);
+      if (date > req.today) {
+        throw new Error('Last period date cannot be in the future');
+      }
+      // Must not be more than 90 days in the past (API.md rule)
+      if (date < addDays(req.today, -90)) {
+        throw new Error('Last period date cannot be more than 90 days in the past');
+      }
+      return true;
+    });
+
 // ── PATCH /users/me ───────────────────────────────────────────────
 export const updateProfileRules = [
   body('name')
@@ -67,6 +87,8 @@ export const updateProfileRules = [
       `Period length must be between ${LIMITS.PERIOD_LENGTH_MIN} and ${LIMITS.PERIOD_LENGTH_MAX} days`
     )
     .toInt(),
+
+  lastPeriodDateRule(),
 ];
 
 // ── PATCH /users/me/preferences ───────────────────────────────────
@@ -135,23 +157,11 @@ export const onboardingRules = [
     )
     .toInt(),
 
-  body('lastPeriodDate')
-    .optional()
-    .isISO8601()
-    .withMessage('Last period date must be a valid ISO 8601 date')
-    .toDate()
-    .custom((value, { req }) => {
-      // Must not be in the future (in the user's own time zone)
-      const date = toMidnightUTC(value);
-      if (date > req.today) {
-        throw new Error('Last period date cannot be in the future');
-      }
-      // Must not be more than 90 days in the past (API.md rule)
-      if (date < addDays(req.today, -90)) {
-        throw new Error('Last period date cannot be more than 90 days in the past');
-      }
-      return true;
-    }),
+  lastPeriodDateRule(),
+
+  body('ageConfirmed')
+    .custom((value) => value === true)
+    .withMessage(`Please confirm you are ${LIMITS.MIN_AGE_YEARS} or older`),
 
   body('dateOfBirth')
     .optional()

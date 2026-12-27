@@ -630,19 +630,23 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ```json
 {
+  "name": "Priya Sharma",
   "username": "priya_sharma",
   "dateOfBirth": "2000-05-12",
   "cycleLength": 30,
-  "periodLength": 6
+  "periodLength": 6,
+  "lastPeriodDate": "2026-06-20"
 }
 ```
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
+| `name` | String | No | 2–50 chars |
 | `username` | String | No | 3–20 chars, alphanumeric + underscores only |
 | `dateOfBirth` | Date (ISO) | No | Cannot be in the future |
 | `cycleLength` | Number | No | Between 20 and 45 |
 | `periodLength` | Number | No | Between 2 and 10 |
+| `lastPeriodDate` | Date (ISO) | No | Within the last 90 days. Refused once periods are logged |
 
 **Validation Rules**
 
@@ -671,6 +675,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 |--------|---------|------|
 | `400` | Validation failed | Invalid field values |
 | `409` | Username already taken | Duplicate username |
+| `409` | Your last period date now comes from the periods you have logged | `lastPeriodDate` sent after a period is logged |
 | `401` | Unauthorised | Missing or invalid session cookie |
 
 ---
@@ -800,6 +805,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 {
   "cycleLength": 28,
   "periodLength": 5,
+  "ageConfirmed": true,
   "lastPeriodDate": "2026-06-20",
   "dateOfBirth": "2000-05-12"
 }
@@ -807,6 +813,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
+| `ageConfirmed` | Boolean | Yes | Must be `true` (13 or older). The time is stored as `profile.ageConfirmedAt` |
 | `cycleLength` | Number | No | Defaults to 28 if skipped |
 | `periodLength` | Number | No | Defaults to 5 if skipped |
 | `lastPeriodDate` | Date | No | Seeds first cycle prediction |
@@ -832,13 +839,13 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 }
 ```
 
-**Notes:** Can be called even if all fields are empty — this is the "skip" path. Sets `onboardingDone: true` regardless.
+**Notes:** Every cycle field may be left out — this is the "skip" path. Only `ageConfirmed` is required.
 
 **Error Responses**
 
 | Status | Message | When |
 |--------|---------|------|
-| `400` | Validation failed | lastPeriodDate in future |
+| `400` | Validation failed | `ageConfirmed` missing, or lastPeriodDate in future |
 | `401` | Unauthorised | Missing or invalid session cookie |
 
 ---

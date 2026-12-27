@@ -1,6 +1,8 @@
+import CycleLog from '../models/CycleLog.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { LIMITS } from '../config/constants.js';
+import { toMidnightUTC } from '../utils/dateHelpers.js';
 
 /**
  * user.service.js
@@ -9,7 +11,7 @@ import { LIMITS } from '../config/constants.js';
  *
  * Functions:
  *  - getUserById          → fetch a single user safely
- *  - updateProfile        → update name, username, dateOfBirth, cycleLength, periodLength
+ *  - updateProfile        → update name, username, dateOfBirth and cycle details
  *  - updatePreferences    → update notification preferences
  *  - updatePrivacy        → update privacy settings
  *  - completeOnboarding   → save initial cycle data and mark onboarding done
@@ -73,14 +75,14 @@ export const getUserById = async (userId) => {
  * Handles username uniqueness check and age validation.
  *
  * Editable fields (from API.md PATCH /users/me):
- *  - name, username, dateOfBirth, cycleLength, periodLength
+ *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate
  *
  * @param {string} userId
- * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength }
+ * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate }
  * @returns {object} updated safe user object
  */
 export const updateProfile = async (userId, updates) => {
-  const { name, username, dateOfBirth, cycleLength, periodLength } = updates;
+  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate } = updates;
 
   // Build the update payload — only include provided fields
   const profileUpdates  = {};
@@ -113,6 +115,15 @@ export const updateProfile = async (userId, updates) => {
     const dob = new Date(dateOfBirth);
     assertValidDateOfBirth(dob);
     profileUpdates['profile.dateOfBirth'] = dob;
+  }
+
+  // ── lastPeriodDate ────────────────────────────────────────────────
+  // Once periods are logged, the log is the source for this date
+  if (lastPeriodDate !== undefined) {
+    if (await CycleLog.exists({ userId })) {
+      throw new ApiError(409, 'Your last period date now comes from the periods you have logged');
+    }
+    profileUpdates['profile.lastPeriodDate'] = toMidnightUTC(lastPeriodDate);
   }
 
   // ── cycleLength and periodLength ──────────────────────────────────
@@ -241,8 +252,8 @@ export const updatePrivacy = async (userId, updates) => {
 /**
  * completeOnboarding
  * Saves initial cycle data and marks onboarding as done.
- * All fields are optional — calling with an empty body is valid (skip path).
- * Sets onboardingDone: true regardless of what fields are provided.
+ * All cycle fields are optional (skip path). The validator has already required
+ * the age confirmation, so the time of it is recorded here.
  *
  * @param {string} userId
  * @param {object} data - { cycleLength, periodLength, lastPeriodDate, dateOfBirth }
@@ -255,6 +266,7 @@ export const completeOnboarding = async (userId, data) => {
 
   const updates = {
     'profile.onboardingDone': true,
+    'profile.ageConfirmedAt': new Date(),
   };
 
   if (cycleLength    !== undefined) updates['profile.cycleLength']    = cycleLength;

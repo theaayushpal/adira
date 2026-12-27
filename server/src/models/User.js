@@ -27,6 +27,8 @@ const profileSchema = new mongoose.Schema(
     periodLength:   { type: Number,  default: 5,  min: 2,  max: 10 },
     lastPeriodDate: { type: Date,    default: null },
     onboardingDone: { type: Boolean, default: false },
+    // When the user confirmed they meet the minimum age; null for older accounts
+    ageConfirmedAt: { type: Date,    default: null },
   },
   { _id: false } // no separate _id for sub-documents
 );
