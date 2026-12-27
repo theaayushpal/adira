@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import AuthPanel from '../components/AuthPanel.jsx';
+import Field from '../components/form/Field.jsx';
+import FormMessage from '../components/form/FormMessage.jsx';
+import SubmitButton from '../components/form/SubmitButton.jsx';
 import GoogleSignIn from '../components/GoogleSignIn.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -46,16 +49,12 @@ export default function LoginPage() {
   return (
     <AuthPanel title="Welcome back" description="Sign in to continue getting to know your rhythm."
       switchText="New to ADIRA?" switchLabel="Create an account" switchTo="/register">
-      {notice && <p className="auth-message auth-message-success" role="status">{notice}</p>}
-      {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
+      <FormMessage type="success">{notice}</FormMessage>
+      <FormMessage>{error}</FormMessage>
       <form className="auth-form" onSubmit={handleSubmit}>
-        <label htmlFor="login-email">Email</label>
-        <input id="login-email" name="email" type="email" autoComplete="email" required />
-        <label htmlFor="login-password">Password</label>
-        <input id="login-password" name="password" type="password" autoComplete="current-password" required />
-        <button className="btn-primary auth-submit" type="submit" disabled={pending}>
-          {pending ? 'Signing in…' : 'Sign in'}
-        </button>
+        <Field id="login-email" label="Email" name="email" type="email" autoComplete="email" required />
+        <Field id="login-password" label="Password" name="password" type="password" autoComplete="current-password" required />
+        <SubmitButton className="auth-submit" pending={pending} pendingLabel="Signing in…">Sign in</SubmitButton>
       </form>
       <GoogleSignIn />
       <p className="auth-note">Your session stays in a secure, HttpOnly browser cookie.</p>
