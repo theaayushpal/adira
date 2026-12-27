@@ -99,6 +99,7 @@ export const LIMITS = {
   DIET_MAX: 200,
   MIN_AGE_YEARS: 13,
   BACKDATE_DAYS_MAX: 7,
+  START_CORRECTION_DAYS_MAX: 30, // how far a logged start date can be moved
 };
 
 export const PAGINATION = {

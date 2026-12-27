@@ -8,7 +8,7 @@ import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
  *
  * Exported rule sets:
  *  - startCycleRules   → POST  /api/v1/cycles
- *  - endCycleRules     → PATCH /api/v1/cycles/:cycleId
+ *  - updateCycleRules  → PATCH /api/v1/cycles/:cycleId
  *  - logFlowRules      → POST  /api/v1/cycles/:cycleId/flow
  *  - cycleIdRules      → any route with :cycleId param
  *  - paginationRules   → GET   /api/v1/cycles
@@ -62,8 +62,21 @@ export const startCycleRules = [
 ];
 
 // ── PATCH /cycles/:cycleId ────────────────────────────────────────
-export const endCycleRules = [
+export const updateCycleRules = [
   ...cycleIdRules,
+
+  body('startDate')
+    .optional()
+    .isISO8601()
+    .withMessage('Start date must be a valid ISO 8601 date (e.g. 2026-07-04)')
+    .toDate()
+    .custom((value, { req }) => {
+      if (toMidnightUTC(value) > req.today) {
+        throw new Error('Start date cannot be in the future');
+      }
+
+      return true;
+    }),
 
   body('endDate')
     .optional()
@@ -88,8 +101,8 @@ export const endCycleRules = [
 
   // Without this, an empty update would erase the saved notes
   body().custom((value) => {
-    if (value?.endDate === undefined && value?.notes === undefined) {
-      throw new Error('Provide an end date or notes to update');
+    if ([value?.startDate, value?.endDate, value?.notes].every((field) => field === undefined)) {
+      throw new Error('Provide a start date, end date or notes to update');
     }
     return true;
   }),

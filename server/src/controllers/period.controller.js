@@ -1,7 +1,8 @@
 import {
   startCycle,
-  endCycle,
+  updateCycleDates,
   updateCycleNotes,
+  deleteCycle,
   logFlow,
   getCycles,
   getActiveCycle,
@@ -23,6 +24,7 @@ import asyncHandler from '../utils/asyncHandler.js';
  *  - getPredictions   → GET   /api/v1/cycles/predictions
  *  - getCycle         → GET   /api/v1/cycles/:cycleId
  *  - patchCycle       → PATCH /api/v1/cycles/:cycleId
+ *  - removeCycle      → DELETE /api/v1/cycles/:cycleId
  *  - addFlow          → POST  /api/v1/cycles/:cycleId/flow
  *
  * req.user is always populated by authenticate middleware.
@@ -120,26 +122,37 @@ export const getCycle = asyncHandler(async (req, res) => {
 
 /**
  * patchCycle
- * Ends an active cycle when endDate is provided.
+ * Ends an active cycle, or corrects a logged one, when startDate or endDate is provided.
  * Updates notes when only notes is provided.
- * Both can be provided together.
  */
 export const patchCycle = asyncHandler(async (req, res) => {
   const userId  = req.user._id.toString();
   const { cycleId } = req.params;
-  const { endDate, notes } = req.body;
+  const { startDate, endDate, notes } = req.body;
 
   let cycle;
 
-  if (endDate) {
-    // End the cycle — calculates phases, lengths, isRegular
-    cycle = await endCycle(userId, cycleId, endDate, notes, req.today);
+  if (startDate || endDate) {
+    // Recalculates phases, lengths and isRegular
+    cycle = await updateCycleDates(userId, cycleId, { startDate, endDate, notes }, req.today);
   } else {
     // Notes-only update
     cycle = await updateCycleNotes(userId, cycleId, notes);
   }
 
   return ApiResponse.send(res, 200, 'Cycle updated', { cycle });
+});
+
+// ── DELETE /api/v1/cycles/:cycleId ───────────────────────────────
+
+/**
+ * removeCycle
+ * Permanently deletes a logged cycle.
+ */
+export const removeCycle = asyncHandler(async (req, res) => {
+  await deleteCycle(req.user._id.toString(), req.params.cycleId);
+
+  return ApiResponse.send(res, 200, 'Cycle deleted', {});
 });
 
 // ── POST /api/v1/cycles/:cycleId/flow ────────────────────────────

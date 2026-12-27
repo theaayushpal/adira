@@ -1,10 +1,14 @@
 import FormMessage from './form/FormMessage.jsx';
 
-/** A list of past entries. `list` comes from usePages; `describe` returns { title, text } for an item. */
-export default function HistoryCard({ title, empty, list, items = list.items, describe }) {
+/**
+ * A list of past entries. `list` comes from usePages; `describe` returns { title, text, notes } for an item.
+ * `controls` can add buttons or a form under an item, and `message` shows the result of using them.
+ */
+export default function HistoryCard({ title, empty, list, items = list.items, describe, controls, message, headingRef }) {
   return (
     <div className="auth-card">
-      <h2>{title}</h2>
+      <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h2>
+      <FormMessage type="success">{message}</FormMessage>
       {list.error && (
         <>
           <FormMessage>{list.error}</FormMessage>
@@ -17,7 +21,14 @@ export default function HistoryCard({ title, empty, list, items = list.items, de
         <ul className="history">
           {items.map((item) => {
             const entry = describe(item);
-            return <li key={item._id}><strong>{entry.title}</strong><span>{entry.text}</span>{entry.notes && <p>{entry.notes}</p>}</li>;
+            return (
+              <li key={item._id}>
+                <strong>{entry.title}</strong>
+                <span>{entry.text}</span>
+                {entry.notes && <p>{entry.notes}</p>}
+                {controls?.(item, entry)}
+              </li>
+            );
           })}
         </ul>
       )}

@@ -63,7 +63,8 @@
 | POST | `/cycles` | Start a new cycle | Yes |
 | GET | `/cycles/active` | Get currently active cycle | Yes |
 | GET | `/cycles/:cycleId` | Get a single cycle | Yes |
-| PATCH | `/cycles/:cycleId` | End cycle / update notes | Yes |
+| PATCH | `/cycles/:cycleId` | End cycle / correct its dates / update notes | Yes |
+| DELETE | `/cycles/:cycleId` | Delete a cycle; symptom logs are kept | Yes |
 | POST | `/cycles/:cycleId/flow` | Log flow intensity for a day | Yes |
 | PATCH | `/cycles/:cycleId/flow/:date` | Edit a flow entry | Yes |
 | GET | `/cycles/predictions` | Get next period prediction | Yes |

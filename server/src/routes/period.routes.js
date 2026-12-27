@@ -6,11 +6,12 @@ import {
   getCyclePredictions,
   getCycle,
   patchCycle,
+  removeCycle,
   addFlow,
 } from '../controllers/period.controller.js';
 import {
   startCycleRules,
-  endCycleRules,
+  updateCycleRules,
   logFlowRules,
   cycleIdRules,
   paginationRules,
@@ -62,7 +63,10 @@ router.get('/predictions', getCyclePredictions);
 router.get('/:cycleId', cycleIdRules, validate, getCycle);
 
 // ── PATCH /api/v1/cycles/:cycleId ────────────────────────────────
-router.patch('/:cycleId', endCycleRules, validate, patchCycle);
+router.patch('/:cycleId', updateCycleRules, validate, patchCycle);
+
+// DELETE /api/v1/cycles/:cycleId
+router.delete('/:cycleId', cycleIdRules, validate, removeCycle);
 
 // ── POST /api/v1/cycles/:cycleId/flow ────────────────────────────
 router.post('/:cycleId/flow', logFlowRules, validate, addFlow);

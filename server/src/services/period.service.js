@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import CycleLog from '../models/CycleLog.js';
+import SymptomLog from '../models/SymptomLog.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import {
@@ -21,7 +22,8 @@ import {
  *
  * Functions:
  *  - startCycle           → create a new cycle log
- *  - endCycle             → close cycle, calculate phases + lengths
+ *  - updateCycleDates     → end a cycle or correct its dates
+ *  - deleteCycle          → delete a logged cycle
  *  - updateCycleNotes     → update free-text notes on a cycle
  *  - logFlow              → upsert a flow intensity entry for a day
  *  - getCycles            → paginated cycle history
@@ -222,106 +224,112 @@ export const startCycle = async (userId, startDate, today = todayUTC()) => {
 };
 
 /**
- * endCycle
- * Closes the cycle by setting endDate.
- * Automatically calculates:
- *  - periodLength (endDate - startDate)
- *  - cycleLength  (startDate of this cycle - startDate of previous cycle)
- *  - all four phases
- *  - isRegular (deviation from average < 7 days)
+ * findOwnCycle
+ * Loads a cycle and checks that it belongs to the user.
+ */
+const findOwnCycle = async (userId, cycleId, action) => {
+  validateObjectId(cycleId, 'cycle ID');
+  const cycle = await CycleLog.findById(cycleId);
+  if (!cycle) throw new ApiError(404, 'Cycle not found');
+  if (cycle.userId.toString() !== userId) {
+    throw new ApiError(403, `You do not have permission to ${action} this cycle`);
+  }
+  return cycle;
+};
+
+/**
+ * recalculateHistory
+ * Rebuilds everything derived from the logged dates: each ended cycle's lengths,
+ * phases and regularity, and the profile's last period date. One corrected or
+ * deleted period can change the cycles after it, so all of them are checked.
+ */
+const recalculateHistory = async (userId) => {
+  const cycles = await CycleLog.find({ userId }).sort({ startDate: 1 }).select('startDate endDate').lean();
+  const lengths = []; // cycle lengths so far, oldest first
+  let previousStart = null;
+  const updates = [];
+
+  for (const { _id, startDate, endDate } of cycles) {
+    if (!endDate) continue;
+    const start        = toMidnightUTC(startDate);
+    const periodLength = daysBetween(start, toMidnightUTC(endDate)) + 1; // inclusive
+    const cycleLength  = previousStart ? daysBetween(previousStart, start) : null;
+    const recent       = lengths.slice(-6);
+    const isRegular    = cycleLength !== null && recent.length > 0
+      ? Math.abs(cycleLength - Math.round(recent.reduce((sum, length) => sum + length, 0) / recent.length)) < 7
+      : null;
+    const phases = calculatePhases(start, cycleLength || 28, periodLength); // 28 until there is a cycle to measure
+
+    updates.push({ updateOne: { filter: { _id }, update: { $set: { periodLength, cycleLength, isRegular, phases } } } });
+    if (cycleLength !== null) lengths.push(cycleLength);
+    previousStart = start;
+  }
+
+  if (updates.length > 0) await CycleLog.bulkWrite(updates);
+  await User.updateOne({ _id: userId }, { $set: { 'profile.lastPeriodDate': cycles.at(-1)?.startDate ?? null } });
+};
+
+/**
+ * updateCycleDates
+ * Ends an active cycle, or corrects the dates of any logged cycle.
+ * Flow entries outside the new dates are removed, symptom logs are linked to
+ * the cycle they now fall in, and derived values are recalculated.
  *
  * @param {string} userId
  * @param {string} cycleId
- * @param {string|Date} endDate
- * @param {string} notes  - optional
+ * @param {object} changes - { startDate, endDate, notes }, each optional
  * @param {Date} today - the user's local date
  * @returns {object} updated cycle document
  */
-export const endCycle = async (userId, cycleId, endDate, notes, today = todayUTC()) => {
-  validateObjectId(cycleId, 'cycle ID');
+export const updateCycleDates = async (userId, cycleId, { startDate, endDate, notes }, today = todayUTC()) => {
+  const cycle    = await findOwnCycle(userId, cycleId, 'update');
+  const oldStart = toMidnightUTC(cycle.startDate);
+  const start    = startDate ? toMidnightUTC(startDate) : oldStart;
+  const end      = endDate ? toMidnightUTC(endDate) : cycle.endDate && toMidnightUTC(cycle.endDate);
 
-  const cycle = await CycleLog.findById(cycleId);
-
-  if (!cycle) {
-    throw new ApiError(404, 'Cycle not found');
+  if (start > today) throw new ApiError(400, 'Start date cannot be in the future');
+  if (Math.abs(start - oldStart) > addDays(oldStart, LIMITS.START_CORRECTION_DAYS_MAX) - oldStart) {
+    throw new ApiError(400, `Start date can be moved by up to ${LIMITS.START_CORRECTION_DAYS_MAX} days`);
+  }
+  if (end) {
+    if (end < start) throw new ApiError(400, 'End date cannot be before start date');
+    if (end > today) throw new ApiError(400, 'End date cannot be in the future');
+    if (end > addDays(start, 10)) throw new ApiError(400, 'End date cannot be more than 10 days after start date');
   }
 
-  if (cycle.userId.toString() !== userId) {
-    throw new ApiError(403, 'You do not have permission to update this cycle');
-  }
-
-  if (cycle.endDate) {
-    throw new ApiError(400, 'This cycle has already been ended');
-  }
-
-  const start = toMidnightUTC(cycle.startDate);
-  const end   = toMidnightUTC(endDate);
-
-  // endDate must be on or after startDate
-  if (end < start) {
-    throw new ApiError(400, 'End date cannot be before start date');
-  }
-
-  // endDate must not be in the future
-  if (end > today) {
-    throw new ApiError(400, 'End date cannot be in the future');
-  }
-
-  // endDate must not be more than 10 days after startDate (API.md rule)
-  const maxEnd = addDays(start, 10);
-  if (end > maxEnd) {
-    throw new ApiError(400, 'End date cannot be more than 10 days after start date');
-  }
-
-  // Calculate periodLength
-  const periodLength = daysBetween(start, end) + 1; // inclusive
-
-  // Calculate cycleLength from the previous cycle's startDate
-  const previousCycle = await CycleLog.findOne({
+  const overlapping = await CycleLog.exists({
     userId,
-    startDate: { $lt: cycle.startDate },
-    endDate:   { $ne: null },
-  }).sort({ startDate: -1 });
+    _id: { $ne: cycle._id },
+    ...(end && { startDate: { $lte: end } }),
+    $or: [{ endDate: null }, { endDate: { $gte: start } }],
+  });
+  if (overlapping) throw new ApiError(409, 'These dates overlap another period you have logged');
 
-  let cycleLength = null;
+  cycle.startDate = start;
+  cycle.endDate   = end;
+  cycle.flow      = cycle.flow.filter(({ date }) => date >= start && (!end || date <= end));
+  if (notes !== undefined) cycle.notes = notes.trim() || null;
+  await cycle.save();
 
-  if (previousCycle) {
-    cycleLength = daysBetween(
-      toMidnightUTC(previousCycle.startDate),
-      start
-    );
-  }
-
-  // Calculate phases
-  const avgCycleLength = cycleLength || 28; // fallback to 28 if first cycle
-  const phases         = calculatePhases(start, avgCycleLength, periodLength);
-
-  // Determine if this cycle is regular (deviation < 7 days from average)
-  const { average: historicalAvg } = await getAverageCycleLength(userId);
-  const isRegular = cycleLength !== null && historicalAvg !== null
-    ? Math.abs(cycleLength - historicalAvg) < 7
-    : null;
-
-  // Build update payload
-  const updatePayload = {
-    endDate: end,
-    periodLength,
-    cycleLength,
-    phases,
-    isRegular,
-  };
-
-  if (notes !== undefined) {
-    updatePayload.notes = notes.trim() || null;
-  }
-
-  const updated = await CycleLog.findByIdAndUpdate(
-    cycleId,
-    { $set: updatePayload },
-    { new: true, runValidators: true }
+  await SymptomLog.updateMany({ userId, cycleLogId: cycle._id }, { $set: { cycleLogId: null } });
+  await SymptomLog.updateMany(
+    { userId, date: { $gte: start, ...(end && { $lte: end }) } },
+    { $set: { cycleLogId: cycle._id } }
   );
+  await recalculateHistory(userId);
 
-  return updated.toObject();
+  return CycleLog.findById(cycle._id).lean();
+};
+
+/**
+ * deleteCycle
+ * Permanently deletes a logged cycle. Symptom logs are kept, but unlinked.
+ */
+export const deleteCycle = async (userId, cycleId) => {
+  const cycle = await findOwnCycle(userId, cycleId, 'delete');
+  await cycle.deleteOne();
+  await SymptomLog.updateMany({ userId, cycleLogId: cycle._id }, { $set: { cycleLogId: null } });
+  await recalculateHistory(userId);
 };
 
 /**

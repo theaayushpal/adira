@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Icon from '../components/Icon.jsx';
 import HistoryCard from '../components/HistoryCard.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
 import ChoiceField from '../components/form/ChoiceField.jsx';
@@ -14,6 +15,7 @@ import usePages from '../lib/usePages.js';
 
 const BACKDATE_DAYS_MAX = 7; // LIMITS.BACKDATE_DAYS_MAX on the server
 const PERIOD_DAYS_AFTER_START = 10; // the longest period the server accepts
+const START_CORRECTION_DAYS_MAX = 30; // LIMITS.START_CORRECTION_DAYS_MAX on the server
 const FLOW = [
   { value: 'spotting', label: 'Spotting' },
   { value: 'light', label: 'Light' },
@@ -41,7 +43,7 @@ function StartForm({ onSaved }) {
   return (
     <form {...formProps}>
       <Field id="period-start" label="First day of bleeding" name="startDate" type="date" min={min} max={max} defaultValue={max}
-        error={errors.startDate} help="You can choose a day in the last week. Check it first, because it can’t be changed after saving yet." />
+        error={errors.startDate} help="You can choose a day in the last week." />
       <FormMessage type={message?.type}>{message?.text}</FormMessage>
       <div className="form-actions"><SubmitButton pending={pending} pendingLabel="Saving…">My period started</SubmitButton></div>
     </form>
@@ -92,11 +94,85 @@ function EndForm({ cycle, lastDay, onSaved }) {
   return (
     <form {...formProps}>
       <Field id="period-end" label="Last day of bleeding" name="endDate" type="date" min={min} max={lastDay} defaultValue={lastDay}
-        error={errors.endDate} help="Check it first, because it can’t be changed after saving yet." />
+        error={errors.endDate} />
       <Field as="textarea" id="period-notes" label="Notes (optional)" name="notes" rows={2} maxLength={500} error={errors.notes} />
       <FormMessage type={message?.type}>{message?.text}</FormMessage>
       <div className="form-actions"><SubmitButton className="btn-outline" pending={pending} pendingLabel="Saving…">My period ended</SubmitButton></div>
     </form>
+  );
+}
+
+/** Corrects the dates and notes of a logged period. An active one has no last day yet. */
+function EditForm({ cycle, onSaved, onCancel }) {
+  const { withSession } = useAuth();
+  const id = (field) => `${field}-${cycle._id}`;
+  const oldStart = dateOnly(cycle.startDate);
+  const today = localDate();
+  const furthest = addDays(oldStart, START_CORRECTION_DAYS_MAX);
+  const starts = { min: addDays(oldStart, -START_CORRECTION_DAYS_MAX), max: furthest < today ? furthest : today };
+  const { errors, message, pending, formProps } = useSubmit((form) => {
+    const data = { startDate: form.get('startDate'), notes: form.get('notes').trim() };
+    const checks = { startDate: dateRangeError(data.startDate, starts.min, starts.max) };
+    if (cycle.endDate) {
+      data.endDate = form.get('endDate');
+      const lastPossible = addDays(data.startDate || oldStart, PERIOD_DAYS_AFTER_START);
+      checks.endDate = checks.startDate ? null
+        : dateRangeError(data.endDate, data.startDate, lastPossible < today ? lastPossible : today);
+    }
+    return { data, errors: problems(checks) };
+  }, async (data) => {
+    await withSession(() => api.patch(`/cycles/${cycle._id}`, data));
+    await onSaved('Your changes are saved and your estimate is updated.');
+  });
+
+  return (
+    <form {...formProps}>
+      <div className="field-pair">
+        <Field id={id('start')} label="First day" name="startDate" type="date" {...starts} defaultValue={oldStart} autoFocus error={errors.startDate} />
+        {cycle.endDate && (
+          <Field id={id('end')} label="Last day" name="endDate" type="date" min={starts.min} max={today}
+            defaultValue={dateOnly(cycle.endDate)} error={errors.endDate} />
+        )}
+      </div>
+      <Field as="textarea" id={id('notes')} label="Notes (optional)" name="notes" rows={2} maxLength={500}
+        defaultValue={cycle.notes ?? ''} error={errors.notes} />
+      {cycle.flow.length > 0 && <p className="field-help">Flow logged on days outside the new dates will be removed.</p>}
+      <FormMessage type={message?.type}>{message?.text}</FormMessage>
+      <div className="form-actions">
+        <SubmitButton pending={pending} pendingLabel="Saving…">Save changes</SubmitButton>
+        <button className="btn-secondary" type="button" onClick={onCancel} disabled={pending}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function DeletePrompt({ cycle, onDeleted, onCancel }) {
+  const { withSession } = useAuth();
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function remove() {
+    setPending(true);
+    setError('');
+    try {
+      await withSession(() => api.delete(`/cycles/${cycle._id}`));
+    } catch (requestError) {
+      setError(requestError.message);
+      setPending(false);
+      return;
+    }
+    await onDeleted('Period deleted and your estimate is updated.');
+  }
+
+  return (
+    <div className="delete-prompt" role="group" aria-label="Delete this period">
+      <p>Delete this period and its flow? This can’t be undone. Your symptom logs stay.</p>
+      <FormMessage>{error}</FormMessage>
+      <div className="form-actions">
+        <button className="btn-primary" type="button" onClick={remove} disabled={pending}>{pending ? 'Deleting…' : 'Yes, delete'}</button>
+        <button className="btn-secondary" type="button" onClick={onCancel} disabled={pending} autoFocus>Keep it</button>
+      </div>
+    </div>
   );
 }
 
@@ -114,6 +190,9 @@ export default function PeriodPage() {
   const [active, setActive] = useState(undefined);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [open, setOpen] = useState(null); // { id, action } for the period being edited or deleted
+  const [historyNotice, setHistoryNotice] = useState('');
+  const historyRef = useRef(null);
   const history = usePages('/cycles', 10);
 
   const load = useCallback(async () => {
@@ -128,10 +207,35 @@ export default function PeriodPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const afterFlow = load;
+  // Refreshing the user also updates the estimate
+  const refresh = () => Promise.allSettled([load(), history.reload(), refreshUser()]);
   async function afterChange(text) {
     setNotice(text);
-    await Promise.all([load(), history.reload(), refreshUser()]); // refreshing the user also updates the estimate
+    setHistoryNotice('');
+    await refresh();
+  }
+  async function afterCorrection(text) {
+    await refresh();
+    setNotice('');
+    setOpen(null);
+    setHistoryNotice(text);
+    historyRef.current?.focus();
+  }
+
+  function controls(cycle, { title }) {
+    if (open?.id === cycle._id) {
+      const close = () => { setOpen(null); historyRef.current?.focus(); };
+      return open.action === 'edit'
+        ? <EditForm cycle={cycle} onSaved={afterCorrection} onCancel={close} />
+        : <DeletePrompt cycle={cycle} onDeleted={afterCorrection} onCancel={close} />;
+    }
+    const show = (action) => () => { setHistoryNotice(''); setOpen({ id: cycle._id, action }); };
+    return (
+      <div className="row-actions">
+        <button type="button" aria-label={`Edit period: ${title}`} onClick={show('edit')}><Icon name="pencil" size={16} />Edit</button>
+        <button type="button" aria-label={`Delete period: ${title}`} onClick={show('delete')}><Icon name="trash" size={16} />Delete</button>
+      </div>
+    );
   }
 
   const lastPossible = active && addDays(dateOnly(active.startDate), PERIOD_DAYS_AFTER_START);
@@ -153,7 +257,7 @@ export default function PeriodPage() {
         <>
           <div className="auth-card">
             <SectionHeading icon="drop" title="Your period">Started {formatDate(dateOnly(active.startDate))}.</SectionHeading>
-            <FlowForm key={active._id} cycle={active} lastDay={lastDay} onSaved={afterFlow} />
+            <FlowForm key={`${active._id}-${active.startDate}`} cycle={active} lastDay={lastDay} onSaved={refresh} />
             {active.flow.length > 0 && (
               <ul className="flow-list" aria-label="Flow logged so far">
                 {[...active.flow].sort((a, b) => a.date.localeCompare(b.date)).map((entry) => (
@@ -164,7 +268,7 @@ export default function PeriodPage() {
           </div>
           <div className="auth-card">
             <SectionHeading icon="check" title="Has it ended?">Save the last day when your bleeding stops.</SectionHeading>
-            <EndForm key={active._id} cycle={active} lastDay={lastDay} onSaved={afterChange} />
+            <EndForm key={`${active._id}-${active.startDate}`} cycle={active} lastDay={lastDay} onSaved={afterChange} />
           </div>
         </>
       ) : (
@@ -173,7 +277,8 @@ export default function PeriodPage() {
           <StartForm onSaved={afterChange} />
         </div>
       )}
-      <HistoryCard title="Past periods" empty="Periods you log will appear here." list={history} describe={describePeriod} />
+      <HistoryCard title="Your periods" empty="Periods you log will appear here." list={history} describe={describePeriod}
+        controls={controls} message={historyNotice} headingRef={historyRef} />
     </div>
   );
 }

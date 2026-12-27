@@ -190,12 +190,78 @@ test('short cycles with long periods never produce backwards phases', async () =
   }
 });
 
+test('a logged period can be corrected, and everything that depends on it follows', async () => {
+  const client = await newUser();
+  await addCycle(client, -65, -61);
+  await addCycle(client, -37, -33);
+  const last = await addCycle(client, -6, -2);
+  await client.post(`/cycles/${last._id}/flow`, { date: isoDay(-6), intensity: 'heavy' });
+  await client.post(`/cycles/${last._id}/flow`, { date: isoDay(-4), intensity: 'light' });
+
+  const fixed = await client.patch(`/cycles/${last._id}`, { startDate: isoDay(-5), endDate: isoDay(-1) });
+  assert.equal(fixed.status, 200);
+  const { cycle } = fixed.body.data;
+  assert.deepEqual([day(cycle.startDate), day(cycle.endDate), cycle.periodLength, cycle.cycleLength, cycle.isRegular],
+    [isoDay(-5), isoDay(-1), 5, 32, true]);
+  assert.deepEqual(cycle.flow.map((entry) => entry.intensity), ['light']); // day -6 is outside the new dates
+  assert.equal(day((await client.get('/users/me')).body.data.user.profile.lastPeriodDate), isoDay(-5));
+
+  // Moving the middle period changes the length of the one after it
+  const middle = (await client.get('/cycles')).body.data.items[1];
+  await client.patch(`/cycles/${middle._id}`, { startDate: isoDay(-35) });
+  assert.deepEqual((await client.get('/cycles')).body.data.items.map((item) => item.cycleLength), [30, 30, null]);
+  assert.equal((await predictions(client)).averageCycleLength, 30);
+});
+
+test('a correction cannot be in the future, too long, too far or overlapping', async () => {
+  const client = await newUser();
+  await addCycle(client, -34, -30);
+  const { _id } = await addCycle(client, -6, -2);
+  const change = async (body) => (await client.patch(`/cycles/${_id}`, body)).status;
+  assert.equal(await change({ endDate: isoDay(2) }), 400);
+  assert.equal(await change({ startDate: isoDay(2) }), 400);
+  assert.equal(await change({ startDate: isoDay(-1) }), 400); // after the end date
+  assert.equal(await change({ startDate: isoDay(-20) }), 400); // longer than a period
+  assert.equal(await change({ startDate: isoDay(-40), endDate: isoDay(-36) }), 400);
+  assert.equal(await change({ startDate: isoDay(-31), endDate: isoDay(-28) }), 409);
+  const { cycle } = (await client.get(`/cycles/${_id}`)).body.data;
+  assert.deepEqual([day(cycle.startDate), day(cycle.endDate)], [isoDay(-6), isoDay(-2)]);
+});
+
+test('an active period can be moved, and stays active', async () => {
+  const client = await newUser();
+  const { _id } = (await client.post('/cycles')).body.data.cycle;
+  const moved = (await client.patch(`/cycles/${_id}`, { startDate: isoDay(-2) })).body.data.cycle;
+  assert.deepEqual([day(moved.startDate), moved.endDate], [isoDay(-2), null]);
+  assert.equal((await client.get('/cycles/active')).body.data.cycle._id, _id);
+});
+
+test('deleting a period updates the estimate and keeps the symptom log', async () => {
+  const client = await newUser();
+  await addCycle(client, -30, -26);
+  const wrong = (await client.post('/cycles')).body.data.cycle;
+  assert.equal((await client.post('/symptoms', { emotional: { mood: 'calm' } })).body.data.log.cycleLogId, wrong._id);
+
+  assert.equal((await client.delete(`/cycles/${wrong._id}`)).status, 200);
+  assert.equal((await client.get(`/cycles/${wrong._id}`)).status, 404);
+  assert.equal((await predictions(client)).currentCycleDay, 31);
+  const { log } = (await client.get('/symptoms/today')).body.data;
+  assert.deepEqual([log.emotional.mood, log.cycleLogId], ['calm', null]);
+
+  const [first] = (await client.get('/cycles')).body.data.items;
+  await client.delete(`/cycles/${first._id}`);
+  assert.equal((await predictions(client)).nextPeriodDate, null);
+});
+
 test("users cannot see or change each other's cycles", async () => {
   const owner = await newUser();
   const other = await newUser();
   const { _id } = (await owner.post('/cycles')).body.data.cycle;
   assert.equal((await other.get(`/cycles/${_id}`)).status, 403);
   assert.equal((await other.patch(`/cycles/${_id}`, { notes: 'x' })).status, 403);
+  assert.equal((await other.patch(`/cycles/${_id}`, { startDate: isoDay(-1) })).status, 403);
+  assert.equal((await other.delete(`/cycles/${_id}`)).status, 403);
+  assert.equal((await owner.get(`/cycles/${_id}`)).status, 200);
   assert.equal((await other.get('/cycles')).body.data.items.length, 0);
 });
 
