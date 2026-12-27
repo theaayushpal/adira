@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { describeCycle, reminderText } from '../src/lib/cycle.js';
+
+const predictions = {
+  nextPeriodDate: '2026-03-20T00:00:00.000Z', daysUntilNextPeriod: 3, isLate: false, daysLate: 0,
+  fertileWindowStart: '2026-03-01T00:00:00.000Z', fertileWindowEnd: '2026-03-07T00:00:00.000Z',
+  currentPhase: 'luteal', currentCycleDay: 26, averageCycleLength: 28, basedOnCycles: 0,
+};
+
+test('no date to count from gives no cycle', () => {
+  assert.equal(describeCycle({ nextPeriodDate: null }), null);
+  assert.equal(describeCycle(undefined), null);
+});
+
+test('a normal cycle shows the phase, next period and where the estimate comes from', () => {
+  const cycle = describeCycle(predictions, 'en-GB');
+  assert.equal(cycle.title, 'Luteal phase');
+  assert.deepEqual(cycle.facts[0], { label: 'Next period', value: '20 March 2026', note: 'in 3 days' });
+  assert.match(cycle.source, /setup details/);
+  assert.match(describeCycle({ ...predictions, basedOnCycles: 2 }).source, /logged/);
+});
+
+test('a late period is worded gently and shows no outdated dates', () => {
+  const cycle = describeCycle({ ...predictions, isLate: true, daysLate: 1, currentPhase: null, currentCycleDay: 30 }, 'en-GB');
+  assert.equal(cycle.late, true);
+  assert.match(cycle.text, /20 March 2026, 1 day ago/);
+  assert.deepEqual(cycle.facts, []);
+});
+
+test('reminders respect the on/off choice and the number of days', () => {
+  const on = { notifications: true, reminderDays: 3 };
+  assert.equal(reminderText(predictions, on), 'Reminder: your next period may start in 3 days.');
+  assert.match(reminderText({ ...predictions, daysUntilNextPeriod: 1 }, on), /tomorrow/);
+  assert.match(reminderText({ ...predictions, daysUntilNextPeriod: 0 }, on), /today/);
+  assert.equal(reminderText({ ...predictions, daysUntilNextPeriod: 4 }, on), null);
+  assert.equal(reminderText(predictions, { ...on, notifications: false }), null);
+  assert.equal(reminderText({ ...predictions, isLate: true }, on), null);
+});
