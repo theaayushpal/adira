@@ -10,6 +10,7 @@ import SubmitButton from '../components/form/SubmitButton.jsx';
 import ToggleField from '../components/form/ToggleField.jsx';
 import useFieldErrors from '../components/form/useFieldErrors.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import usePages from '../lib/usePages.js';
 import { changedCycleDetails, cycleDetailErrors, dateOnly, days } from '../lib/cycle.js';
 import { fieldErrors } from '../lib/formErrors.js';
 import { CYCLE_LENGTH, LAST_PERIOD_MAX_DAYS_AGO, PERIOD_LENGTH, localDate } from '../lib/onboarding.js';
@@ -130,6 +131,7 @@ function Details({ user, updateProfile }) {
 export default function ProfilePage() {
   const { user, updateProfile, updatePreferences } = useAuth();
   const { profile, preferences } = user;
+  const hasLogged = usePages('/cycles', 1).items?.length > 0; // the date then comes from the log
 
   function prepareCycle(form) {
     const changes = changedCycleDetails(Object.fromEntries(form), profile);
@@ -169,7 +171,8 @@ export default function ProfilePage() {
               <>
                 <Field id="profile-last-period" label="First day of your last period" name="lastPeriodDate" type="date"
                   min={localDate(-LAST_PERIOD_MAX_DAYS_AGO)} max={localDate()} defaultValue={dateOnly(profile.lastPeriodDate)}
-                  error={errors.lastPeriodDate} help="Your best guess is fine." />
+                  error={errors.lastPeriodDate} readOnly={hasLogged}
+                  help={hasLogged ? 'This comes from the periods you log in Cycle Tracker.' : 'Your best guess is fine.'} />
                 <NumberField id="profile-cycle-length" label="Cycle length (days)" name="cycleLength"
                   min={CYCLE_LENGTH.min} max={CYCLE_LENGTH.max} defaultValue={profile.cycleLength} error={errors.cycleLength}
                   help="From the first day of one period to the day before the next." />

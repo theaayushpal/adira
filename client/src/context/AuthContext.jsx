@@ -90,6 +90,12 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  /** Reads the account again after something else, such as a logged period, changed it. */
+  const refreshUser = useCallback(async () => {
+    const response = await withSession(() => api.get('/auth/me'));
+    setUser(response.data.user);
+  }, [withSession]);
+
   const completeOnboarding = useCallback(async (answers) => {
     await withSession(() => api.post('/users/me/onboarding', answers));
     const { ageConfirmed, ...cycleDetails } = answers;
@@ -111,7 +117,7 @@ export function AuthProvider({ children }) {
 
   const value = {
     user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, signOut,
-    withSession, completeOnboarding, updateProfile, updatePreferences,
+    withSession, refreshUser, completeOnboarding, updateProfile, updatePreferences,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

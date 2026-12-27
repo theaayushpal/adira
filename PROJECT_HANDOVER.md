@@ -7,7 +7,7 @@
 > - Run `npm test` in `server/`. Database tests use a throwaway local MongoDB (about 600 MB, downloaded once) and never read `server/.env`.
 > - Community routes are off unless `COMMUNITY_ENABLED=true`.
 > - Linking Google to an existing email account removes its password and ends its sessions, because the email was never verified.
-> - Phase 2, on branch `phase-2-onboarding`: `/onboarding`, `/dashboard` (cycle estimate) and `/profile` (name, cycle details, dashboard reminders) are built. The server requires the 13+ confirmation and stores when it was given. Period and symptom logging have APIs but no pages. Theme, language, username and privacy settings have APIs but are left out of the profile until they do something. Agreement to the Terms is not stored.
+> - Phase 2, on branch `phase-2-onboarding`: `/onboarding`, `/dashboard` (cycle estimate) and `/profile` (name, cycle details, dashboard reminders) are built. The server requires the 13+ confirmation and stores when it was given. `/period` and `/symptoms` use the existing APIs; a logged period cannot be corrected or deleted yet, and symptoms can only be logged for today. Sidebar items without a page (Insights, Learn, Bookmarks, Help) show "Soon"; add a `to` in `client/src/lib/memberLinks.js` when they get one. Theme, language, username and privacy settings have APIs but are left out of the profile until they do something. Agreement to the Terms is not stored.
 > - Shared look: colours and sizes are the variables at the top of `client/src/styles/index.css`; form controls live in `client/src/components/form/`. Every page except the homepage uses the `page-app` styles.
 > - For hosting, set `TRUST_PROXY` and serve the frontend and API from the same site, or sign-in cookies will not be sent.
 

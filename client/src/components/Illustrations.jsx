@@ -26,6 +26,27 @@ export function CalendarArt() {
   );
 }
 
+function Book({ x, y, cover, spine }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M0 45l68 24 72-28v3L68 72 0 48z" fill={spine} stroke={spine} />
+      <path d="M68 48l68-26v18L68 66z" fill="#fff" />
+      <path d="M68 54l68-26M68 60l68-26" stroke="#f0d3de" fill="none" />
+      <path d="M0 24l68 24v22L0 46z" fill={spine} stroke={spine} />
+      <path d="M0 24L70 0l70 18-72 30z" fill={cover} stroke={cover} />
+    </g>
+  );
+}
+
+export function Books() {
+  return (
+    <svg className="books" viewBox="0 0 160 106" aria-hidden="true" strokeLinejoin="round" strokeWidth="3">
+      <Book x={4} y={29} cover="#b03058" spine="#8b1e3f" />
+      <Book x={14} y={4} cover="#f4abc0" spine="#e07f9b" />
+    </svg>
+  );
+}
+
 /** Soft curves behind every page except the homepage. */
 export function PageBackdrop() {
   return (

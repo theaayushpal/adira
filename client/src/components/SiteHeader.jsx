@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCycle } from '../context/CycleContext.jsx';
+import { reminderText } from '../lib/cycle.js';
+import { mainLinks, supportLinks } from '../lib/memberLinks.js';
+import useDismiss from '../lib/useDismiss.js';
 import { isAuthPath } from '../lib/authPaths.js';
 import Avatar from './Avatar.jsx';
+import Icon from './Icon.jsx';
 import Logo from './Logo.jsx';
+import Popover from './Popover.jsx';
+import { MemberLink } from './Sidebar.jsx';
 
 const visitorLinks = [
   { href: '/#period-tracking', label: 'Tracker' },
@@ -15,6 +22,19 @@ const memberLinks = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/profile', label: 'Profile' },
 ];
+/** On small screens the sidebar is hidden, so its other pages join the header menu. */
+const smallScreenLinks = [...mainLinks, ...supportLinks].filter(({ to }) => !memberLinks.some((link) => link.to === to));
+
+function Bell({ preferences }) {
+  const { predictions } = useCycle();
+  const reminder = reminderText(predictions, preferences);
+  return (
+    <Popover label={reminder ? 'Notifications, 1 new' : 'Notifications'}
+      trigger={<><Icon name="bell" size={22} />{reminder && <span className="bell-dot" />}</>}>
+      <p>{reminder ?? 'No reminders right now.'}</p>
+    </Popover>
+  );
+}
 
 function linksFor(user) {
   if (!user) return visitorLinks;
@@ -29,30 +49,13 @@ export default function SiteHeader() {
   const navRef = useRef(null);
   const toggleRef = useRef(null);
   const links = linksFor(user);
+  const isMember = links === memberLinks;
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
 
   useEffect(() => { setMenuOpen(false); }, [location]);
 
-  useEffect(() => {
-    if (!menuOpen) return undefined;
-    const closeOnEscape = (event) => {
-      if (event.key !== 'Escape') return;
-      setMenuOpen(false);
-      toggleRef.current?.focus();
-    };
-    const closeOutside = (event) => {
-      if (!navRef.current?.contains(event.target)) setMenuOpen(false);
-    };
-    document.addEventListener('keydown', closeOnEscape);
-    document.addEventListener('pointerdown', closeOutside);
-    document.addEventListener('focusin', closeOutside);
-    return () => {
-      document.removeEventListener('keydown', closeOnEscape);
-      document.removeEventListener('pointerdown', closeOutside);
-      document.removeEventListener('focusin', closeOutside);
-    };
-  }, [menuOpen]);
+  useDismiss(menuOpen, setMenuOpen, navRef, toggleRef);
 
   async function handleSignOut() {
     setPending(true);
@@ -89,17 +92,18 @@ export default function SiteHeader() {
                     : <a href={href} onClick={() => setMenuOpen(false)}>{label}</a>}
                 </li>
               ))}
+              {isMember && smallScreenLinks.map((link) => <li key={link.label} className="menu-only"><MemberLink {...link} /></li>)}
             </ul>
           </>
         )}
         {user ? (
           <div className="nav-user">
-            <button className="nav-cta" type="button" onClick={handleSignOut} disabled={pending}>
-              {pending ? 'Signing out…' : 'Sign out'}
-            </button>
-            {user.profile?.onboardingDone && (
-              <Link className="nav-avatar" to="/profile" aria-label="Your profile"><Avatar user={user} /></Link>
-            )}
+            {isMember && <Bell preferences={user.preferences} />}
+            <Popover className="account-menu" label="Your account" trigger={<Avatar user={user} />}>
+              <p><strong>{user.name}</strong><span>{user.email}</span></p>
+              {isMember && <Link to="/profile">Your profile</Link>}
+              <button type="button" onClick={handleSignOut} disabled={pending}>{pending ? 'Signing out…' : 'Sign out'}</button>
+            </Popover>
           </div>
         ) : isAuthPath(location.pathname) ? (
           <div className="nav-auth">
