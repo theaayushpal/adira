@@ -582,6 +582,9 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* Edge adds its own eye 
 .page-member h1 { font-size: clamp(1.4rem, 3vw, 1.625rem); }
 .member-page h2 { color: var(--text-dark); font-size: 1.06rem; font-weight: 600; letter-spacing: -0.01em; }
 .member-page > .auth-message { margin: 0 0 1rem; }
+/* Every main page title and the line under it. Only these are centred, not the page below. */
+.page-intro { text-align: center; }
+.page-intro .title-badge { justify-content: center; }
 .page-intro h1 { overflow-wrap: anywhere; }
 .page-intro p { margin-top: 0.4rem; color: var(--text-mid); font-size: 0.95rem; }
 .sprig { width: 56px; height: 84px; fill: #eeb3c4; }
@@ -944,7 +947,7 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 @container (min-width: 900px) {
   .symptoms-split { grid-template: auto 1fr / minmax(0, 7fr) minmax(0, 3fr); }
   .symptoms-split .symptom-card { align-self: start; }
-  .symptoms-split .log-card { grid-area: 1 / 2 / span 2; }
+  .symptoms-split .page-intro { grid-column: 1 / -1; }
   .symptoms .log-details .field-pair { grid-template-columns: 1fr; }
 }
 @container (min-width: 900px) and (max-width: 1060px) {
