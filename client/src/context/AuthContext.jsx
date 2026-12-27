@@ -76,25 +76,42 @@ export function AuthProvider({ children }) {
     setSessionNotice('You are signed out.');
   }, []);
 
-  const completeOnboarding = useCallback(async (answers) => {
+  /** Runs a signed-in request. If the session has ended, protected routes send the user to sign in. */
+  const withSession = useCallback(async (request) => {
     try {
-      await api.post('/users/me/onboarding', answers);
+      return await request();
     } catch (error) {
-      if (error.status === 401) { // session ended: protected routes send the user to sign in
+      if (error.status === 401) {
         setUser(null);
         setStatus('unauthenticated');
         setSessionNotice('Your session has ended. Please sign in again.');
       }
       throw error;
     }
-    setUser((current) => current && {
-      ...current,
-      profile: { ...current.profile, ...answers, onboardingDone: true },
-    });
   }, []);
 
+  const completeOnboarding = useCallback(async (answers) => {
+    await withSession(() => api.post('/users/me/onboarding', answers));
+    const { ageConfirmed, ...cycleDetails } = answers;
+    setUser((current) => current && {
+      ...current,
+      profile: { ...current.profile, ...cycleDetails, onboardingDone: true },
+    });
+  }, [withSession]);
+
+  const updateProfile = useCallback(async (changes) => {
+    const response = await withSession(() => api.patch('/users/me', changes));
+    setUser(response.data.user);
+  }, [withSession]);
+
+  const updatePreferences = useCallback(async (changes) => {
+    const response = await withSession(() => api.patch('/users/me/preferences', changes));
+    setUser((current) => current && { ...current, preferences: response.data.preferences });
+  }, [withSession]);
+
   const value = {
-    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, signOut, completeOnboarding,
+    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, signOut,
+    withSession, completeOnboarding, updateProfile, updatePreferences,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

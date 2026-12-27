@@ -23,11 +23,20 @@ export const initialAnswers = {
   lengthsUnknown: false,
 };
 
-const wholeNumberError = (value, { min, max }, label) => {
+export const wholeNumberError = (value, { min, max }, label) => {
   const number = Number(value);
   return String(value).trim() !== '' && Number.isInteger(number) && number >= min && number <= max
     ? null
     : `${label} must be a whole number from ${min} to ${max} days.`;
+};
+
+export const lastPeriodError = (date, now = new Date(), alternative = '') => {
+  if (!date) return `Choose a date${alternative}.`;
+  if (date > localDate(0, now)) return 'This date can’t be in the future.';
+  if (date < localDate(-LAST_PERIOD_MAX_DAYS_AGO, now)) {
+    return `Choose a date in the last ${LAST_PERIOD_MAX_DAYS_AGO} days${alternative}.`;
+  }
+  return null;
 };
 
 const validators = {
@@ -36,12 +45,8 @@ const validators = {
   }),
   lastPeriod: ({ lastPeriodDate, dateUnknown }, now) => {
     if (dateUnknown) return {};
-    if (!lastPeriodDate) return { lastPeriodDate: 'Choose a date, or select “I don’t remember”.' };
-    if (lastPeriodDate > localDate(0, now)) return { lastPeriodDate: 'This date can’t be in the future.' };
-    if (lastPeriodDate < localDate(-LAST_PERIOD_MAX_DAYS_AGO, now)) {
-      return { lastPeriodDate: `Choose a date in the last ${LAST_PERIOD_MAX_DAYS_AGO} days, or select “I don’t remember”.` };
-    }
-    return {};
+    const error = lastPeriodError(lastPeriodDate, now, ', or select “I don’t remember”');
+    return error ? { lastPeriodDate: error } : {};
   },
   cycle: ({ cycleLength, periodLength, lengthsUnknown }) => {
     if (lengthsUnknown) return {};
@@ -58,9 +63,9 @@ export const STEPS = Object.keys(validators);
 
 export const validateStep = (step, answers, now = new Date()) => validators[step](answers, now);
 
-/** Sends only what the user told us, and only from the steps they finished. */
+/** Sends the age confirmation plus only what the user told us in the steps they finished. */
 export function toPayload(answers, finishedSteps = STEPS) {
-  const payload = {};
+  const payload = { ageConfirmed: answers.ageConfirmed };
   if (finishedSteps.includes('lastPeriod') && !answers.dateUnknown) {
     payload.lastPeriodDate = answers.lastPeriodDate;
   }

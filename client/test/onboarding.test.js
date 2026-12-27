@@ -38,8 +38,8 @@ test('lengths must be whole numbers in range unless not known', () => {
 
 test('only finished and known answers are sent', () => {
   const answers = { ...initialAnswers, ageConfirmed: true, lastPeriodDate: '2026-02-20', cycleLength: '30', periodLength: '4' };
-  assert.deepEqual(toPayload(answers), { lastPeriodDate: '2026-02-20', cycleLength: 30, periodLength: 4 });
-  assert.deepEqual(toPayload(answers, ['welcome']), {});
-  assert.deepEqual(toPayload(answers, ['welcome', 'lastPeriod']), { lastPeriodDate: '2026-02-20' });
-  assert.deepEqual(toPayload({ ...answers, dateUnknown: true, lengthsUnknown: true }), {});
+  assert.deepEqual(toPayload(answers), { ageConfirmed: true, lastPeriodDate: '2026-02-20', cycleLength: 30, periodLength: 4 });
+  assert.deepEqual(toPayload(answers, ['welcome']), { ageConfirmed: true });
+  assert.deepEqual(toPayload(answers, ['welcome', 'lastPeriod']), { ageConfirmed: true, lastPeriodDate: '2026-02-20' });
+  assert.deepEqual(toPayload({ ...answers, dateUnknown: true, lengthsUnknown: true }), { ageConfirmed: true });
 });
