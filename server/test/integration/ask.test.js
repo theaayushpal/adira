@@ -61,6 +61,11 @@ test('made-up source numbers are dropped, and odd questions still work', async (
   }
 });
 
+test('line breaks written as letters become real ones', async () => {
+  groq = good({ answer: '- One\\n- Two' });
+  assert.equal((await client.post('/ask', { question: 'Cramps?' })).body.data.answer, '- One\n- Two');
+});
+
 test('a self-harm message gets support at once and is not sent to the AI', async () => {
   delete process.env.GROQ_API_KEY;
   const { status, body } = await client.post('/ask', { question: 'I want to kill myself' });
