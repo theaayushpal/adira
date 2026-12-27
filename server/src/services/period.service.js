@@ -21,7 +21,7 @@ import {
  * No req/res — pure data in, data out.
  *
  * Functions:
- *  - startCycle           → create a new cycle log
+ *  - startCycle           → log an active or finished period
  *  - updateCycleDates     → end a cycle or correct its dates
  *  - deleteCycle          → delete a logged cycle
  *  - updateCycleNotes     → update free-text notes on a cycle
@@ -92,8 +92,8 @@ export const calculatePhases = (startDate, cycleLength, periodLength) => {
 /**
  * getAverageCycleLength
  * Averages the user's last 6 completed cycles.
- * A first cycle has no length yet (nothing to measure from), so it counts
- * towards `count` but not towards the average.
+ * A first cycle has no length yet, and a gap left by an unlogged period is not a
+ * real length, so both count towards `count` but not towards the average.
  *
  * @param {string} userId
  * @returns {{ average: number|null, count: number }}
@@ -107,7 +107,7 @@ const getAverageCycleLength = async (userId) => {
     .limit(6)
     .select('cycleLength');
 
-  const lengths = completedCycles.map((c) => c.cycleLength).filter((length) => length != null);
+  const lengths = completedCycles.map((c) => c.cycleLength).filter(isUsableLength);
   const average = lengths.length > 0
     ? Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length)
     : null;
@@ -164,63 +164,81 @@ const validateObjectId = (id, label = 'ID') => {
   }
 };
 
+/** The longest period that can be logged, counted from its first day. */
+const MAX_DAYS_AFTER_START = 10;
+
+/** A gap outside the usual range most likely means a period was not logged, so it is not averaged. */
+const isUsableLength = (length) =>
+  length != null && length >= LIMITS.CYCLE_LENGTH_MIN && length <= LIMITS.CYCLE_LENGTH_MAX;
+
+const assertPeriodDates = (start, end, today) => {
+  if (start > today) throw new ApiError(400, 'Start date cannot be in the future');
+  if (!end) return;
+  if (end < start) throw new ApiError(400, 'End date cannot be before start date');
+  if (end > today) throw new ApiError(400, 'End date cannot be in the future');
+  if (end > addDays(start, MAX_DAYS_AFTER_START)) {
+    throw new ApiError(400, `End date cannot be more than ${MAX_DAYS_AFTER_START} days after start date`);
+  }
+};
+
+/** Without an end date the period is still going, so it overlaps every later one. */
+const assertNoOverlap = async (userId, start, end, ignoredId = null) => {
+  const overlapping = await CycleLog.exists({
+    userId,
+    _id: { $ne: ignoredId },
+    ...(end && { startDate: { $lte: end } }),
+    $or: [{ endDate: null }, { endDate: { $gte: start } }],
+  });
+  if (overlapping) throw new ApiError(409, 'These dates overlap a period you have already logged');
+};
+
+/** Points the symptom logs inside a cycle's dates, and no others, at that cycle. */
+const linkSymptomLogs = async (userId, { _id, startDate, endDate }) => {
+  await SymptomLog.updateMany({ userId, cycleLogId: _id }, { $set: { cycleLogId: null } });
+  await SymptomLog.updateMany(
+    { userId, date: { $gte: startDate, ...(endDate && { $lte: endDate }) } },
+    { $set: { cycleLogId: _id } }
+  );
+};
+
 // ─────────────────────────────────────────────────────────────────
 // Service functions
 // ─────────────────────────────────────────────────────────────────
 
 /**
  * startCycle
- * Creates a new cycle log for the user.
- * Validates:
- *  - startDate not in the future
- *  - startDate not more than 7 days in the past
- *  - no currently active cycle exists (endDate: null)
+ * Logs a period: an active one, or a finished one when endDate is given.
+ * A finished period can also fill a gap before periods that are already logged.
  *
  * @param {string} userId
- * @param {string|Date} startDate - ISO date string or Date object
+ * @param {object} dates - { startDate, endDate }; startDate defaults to today
  * @param {Date} today - the user's local date
  * @returns {object} the created cycle document
  */
-export const startCycle = async (userId, startDate, today = todayUTC()) => {
+export const startCycle = async (userId, { startDate, endDate } = {}, today = todayUTC()) => {
   const start = toMidnightUTC(startDate || today);
+  const end   = endDate ? toMidnightUTC(endDate) : null;
 
-  // Must not be in the future
-  if (start > today) {
-    throw new ApiError(400, 'Start date cannot be in the future');
+  assertPeriodDates(start, end, today);
+  if (start < addDays(today, -LIMITS.BACKDATE_DAYS_MAX)) {
+    throw new ApiError(400, `Start date cannot be more than ${LIMITS.BACKDATE_DAYS_MAX} days in the past`);
   }
 
-  // Backdating limit: max 7 days in the past
-  const sevenDaysAgo = addDays(today, -LIMITS.BACKDATE_DAYS_MAX);
-  if (start < sevenDaysAgo) {
-    throw new ApiError(
-      400,
-      `Start date cannot be more than ${LIMITS.BACKDATE_DAYS_MAX} days in the past`
-    );
+  if (!end) {
+    if (addDays(start, MAX_DAYS_AFTER_START) < today) {
+      throw new ApiError(400, `Add the last day too, because this period started more than ${MAX_DAYS_AFTER_START} days ago`);
+    }
+    if (await CycleLog.exists({ userId, endDate: null })) {
+      throw new ApiError(409, 'A cycle is already active. End the current cycle before starting a new one.');
+    }
   }
+  await assertNoOverlap(userId, start, end);
 
-  // Check for an existing active cycle
-  const activeCycle = await CycleLog.findOne({ userId, endDate: null });
-  if (activeCycle) {
-    throw new ApiError(409, 'A cycle is already active. End the current cycle before starting a new one.');
-  }
+  const cycle = await CycleLog.create({ userId, startDate: start, endDate: end });
+  await linkSymptomLogs(userId, cycle);
+  await recalculateHistory(userId);
 
-  // Must come after every period already logged
-  const overlapping = await CycleLog.exists({
-    userId,
-    $or: [{ startDate: { $gte: start } }, { endDate: { $gte: start } }],
-  });
-  if (overlapping) {
-    throw new ApiError(409, 'Start date overlaps a period you have already logged');
-  }
-
-  const cycle = await CycleLog.create({
-    userId,
-    startDate: start,
-  });
-
-  await User.updateOne({ _id: userId }, { $set: { 'profile.lastPeriodDate': start } });
-
-  return cycle.toObject();
+  return CycleLog.findById(cycle._id).lean();
 };
 
 /**
@@ -245,7 +263,7 @@ const findOwnCycle = async (userId, cycleId, action) => {
  */
 const recalculateHistory = async (userId) => {
   const cycles = await CycleLog.find({ userId }).sort({ startDate: 1 }).select('startDate endDate').lean();
-  const lengths = []; // cycle lengths so far, oldest first
+  const lengths = []; // usable cycle lengths so far, oldest first
   let previousStart = null;
   const updates = [];
 
@@ -255,13 +273,14 @@ const recalculateHistory = async (userId) => {
     const periodLength = daysBetween(start, toMidnightUTC(endDate)) + 1; // inclusive
     const cycleLength  = previousStart ? daysBetween(previousStart, start) : null;
     const recent       = lengths.slice(-6);
-    const isRegular    = cycleLength !== null && recent.length > 0
+    const usable       = isUsableLength(cycleLength);
+    const isRegular    = usable && recent.length > 0
       ? Math.abs(cycleLength - Math.round(recent.reduce((sum, length) => sum + length, 0) / recent.length)) < 7
       : null;
-    const phases = calculatePhases(start, cycleLength || 28, periodLength); // 28 until there is a cycle to measure
+    const phases = calculatePhases(start, usable ? cycleLength : 28, periodLength); // 28 until there is a cycle to measure
 
     updates.push({ updateOne: { filter: { _id }, update: { $set: { periodLength, cycleLength, isRegular, phases } } } });
-    if (cycleLength !== null) lengths.push(cycleLength);
+    if (usable) lengths.push(cycleLength);
     previousStart = start;
   }
 
@@ -287,23 +306,11 @@ export const updateCycleDates = async (userId, cycleId, { startDate, endDate, no
   const start    = startDate ? toMidnightUTC(startDate) : oldStart;
   const end      = endDate ? toMidnightUTC(endDate) : cycle.endDate && toMidnightUTC(cycle.endDate);
 
-  if (start > today) throw new ApiError(400, 'Start date cannot be in the future');
+  assertPeriodDates(start, end, today);
   if (Math.abs(start - oldStart) > addDays(oldStart, LIMITS.START_CORRECTION_DAYS_MAX) - oldStart) {
     throw new ApiError(400, `Start date can be moved by up to ${LIMITS.START_CORRECTION_DAYS_MAX} days`);
   }
-  if (end) {
-    if (end < start) throw new ApiError(400, 'End date cannot be before start date');
-    if (end > today) throw new ApiError(400, 'End date cannot be in the future');
-    if (end > addDays(start, 10)) throw new ApiError(400, 'End date cannot be more than 10 days after start date');
-  }
-
-  const overlapping = await CycleLog.exists({
-    userId,
-    _id: { $ne: cycle._id },
-    ...(end && { startDate: { $lte: end } }),
-    $or: [{ endDate: null }, { endDate: { $gte: start } }],
-  });
-  if (overlapping) throw new ApiError(409, 'These dates overlap another period you have logged');
+  await assertNoOverlap(userId, start, end, cycle._id);
 
   cycle.startDate = start;
   cycle.endDate   = end;
@@ -311,11 +318,7 @@ export const updateCycleDates = async (userId, cycleId, { startDate, endDate, no
   if (notes !== undefined) cycle.notes = notes.trim() || null;
   await cycle.save();
 
-  await SymptomLog.updateMany({ userId, cycleLogId: cycle._id }, { $set: { cycleLogId: null } });
-  await SymptomLog.updateMany(
-    { userId, date: { $gte: start, ...(end && { $lte: end }) } },
-    { $set: { cycleLogId: cycle._id } }
-  );
+  await linkSymptomLogs(userId, cycle);
   await recalculateHistory(userId);
 
   return CycleLog.findById(cycle._id).lean();

@@ -1,4 +1,4 @@
-/** Mirrors LIMITS in server/src/config/constants.js; the server has the final say. */
+/** Mirrors LIMITS in server/src/config/constants.js; the server has the final say. The 90 days also apply to logged periods. */
 export const CYCLE_LENGTH = { min: 20, max: 45, typical: 28 };
 export const PERIOD_LENGTH = { min: 2, max: 10, typical: 5 };
 export const LAST_PERIOD_MAX_DAYS_AGO = 90;

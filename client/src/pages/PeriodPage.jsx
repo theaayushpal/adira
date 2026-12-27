@@ -10,10 +10,9 @@ import useSubmit from '../components/form/useSubmit.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { addDays, dateOnly, dateRangeError, days, shortDate } from '../lib/cycle.js';
-import { formatDate, localDate } from '../lib/onboarding.js';
+import { CYCLE_LENGTH, LAST_PERIOD_MAX_DAYS_AGO, formatDate, localDate } from '../lib/onboarding.js';
 import usePages from '../lib/usePages.js';
 
-const BACKDATE_DAYS_MAX = 7; // LIMITS.BACKDATE_DAYS_MAX on the server
 const PERIOD_DAYS_AFTER_START = 10; // the longest period the server accepts
 const START_CORRECTION_DAYS_MAX = 30; // LIMITS.START_CORRECTION_DAYS_MAX on the server
 const FLOW = [
@@ -28,24 +27,38 @@ const flowLabel = (value) => FLOW.find((option) => option.value === value)?.labe
 /** Keeps only the errors that have a message. */
 const problems = (checks) => Object.fromEntries(Object.entries(checks).filter(([, message]) => message));
 
-function StartForm({ onSaved }) {
+/** Logs a period. `finished` asks for a period that is over, so its last day is required. */
+function LogForm({ finished = false, onSaved }) {
   const { withSession } = useAuth();
-  const min = localDate(-BACKDATE_DAYS_MAX);
-  const max = localDate();
+  const id = finished ? 'past' : 'period';
+  const min = localDate(-LAST_PERIOD_MAX_DAYS_AGO);
+  const today = localDate();
   const { errors, message, pending, formProps } = useSubmit((form) => {
-    const data = { startDate: form.get('startDate') };
-    return { data, errors: problems({ startDate: dateRangeError(data.startDate, min, max) }) };
+    const startDate = form.get('startDate');
+    const endDate = form.get('endDate');
+    const checks = { startDate: dateRangeError(startDate, min, today) };
+    if (!checks.startDate) {
+      const lastPossible = addDays(startDate, PERIOD_DAYS_AFTER_START);
+      if (endDate) checks.endDate = dateRangeError(endDate, startDate, lastPossible < today ? lastPossible : today);
+      else if (finished) checks.endDate = 'Choose the last day.';
+      else if (lastPossible < today) checks.endDate = `Add the last day, because this started more than ${PERIOD_DAYS_AFTER_START} days ago.`;
+    }
+    return { data: { startDate, ...(endDate && { endDate }) }, errors: problems(checks) };
   }, async (data) => {
     await withSession(() => api.post('/cycles', data));
-    await onSaved('Period started. You can add your flow each day.');
+    await onSaved(data.endDate ? 'Period saved to your history.' : 'Period started. You can add your flow each day.');
   });
 
   return (
     <form {...formProps}>
-      <Field id="period-start" label="First day of bleeding" name="startDate" type="date" min={min} max={max} defaultValue={max}
-        error={errors.startDate} help="You can choose a day in the last week." />
+      <div className="field-pair">
+        <Field id={`${id}-start`} label="First day" name="startDate" type="date" min={min} max={today}
+          defaultValue={finished ? '' : today} error={errors.startDate} help={`Up to ${LAST_PERIOD_MAX_DAYS_AGO} days ago.`} />
+        <Field id={`${id}-end`} label={finished ? 'Last day' : 'Last day (optional)'} name="endDate" type="date" min={min} max={today}
+          error={errors.endDate} help={finished ? undefined : 'Leave empty if it’s still going.'} />
+      </div>
       <FormMessage type={message?.type}>{message?.text}</FormMessage>
-      <div className="form-actions"><SubmitButton pending={pending} pendingLabel="Saving…">My period started</SubmitButton></div>
+      <div className="form-actions"><SubmitButton pending={pending} pendingLabel="Saving…">{finished ? 'Save past period' : 'Save period'}</SubmitButton></div>
     </form>
   );
 }
@@ -176,11 +189,14 @@ function DeletePrompt({ cycle, onDeleted, onCancel }) {
   );
 }
 
+/** A gap outside the usual range is most likely a period that was not logged. */
+const isCounted = ({ cycleLength }) => cycleLength >= CYCLE_LENGTH.min && cycleLength <= CYCLE_LENGTH.max;
+
 const describePeriod = (cycle) => ({
   title: cycle.endDate ? `${shortDate(cycle.startDate)} – ${shortDate(cycle.endDate)}` : `Started ${shortDate(cycle.startDate)}`,
   text: [
     cycle.endDate ? days(cycle.periodLength) : 'In progress',
-    cycle.cycleLength && `${days(cycle.cycleLength)} since the one before`,
+    cycle.cycleLength && `${days(cycle.cycleLength)} since the one before${isCounted(cycle) ? '' : ' (not counted in your average)'}`,
   ].filter(Boolean).join(' · '),
   notes: cycle.notes,
 });
@@ -190,6 +206,7 @@ export default function PeriodPage() {
   const [active, setActive] = useState(undefined);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [savedCount, setSavedCount] = useState(0); // a new count gives an empty form after each save
   const [open, setOpen] = useState(null); // { id, action } for the period being edited or deleted
   const [historyNotice, setHistoryNotice] = useState('');
   const historyRef = useRef(null);
@@ -213,6 +230,7 @@ export default function PeriodPage() {
     setNotice(text);
     setHistoryNotice('');
     await refresh();
+    setSavedCount((count) => count + 1);
   }
   async function afterCorrection(text) {
     await refresh();
@@ -270,11 +288,15 @@ export default function PeriodPage() {
             <SectionHeading icon="check" title="Has it ended?">Save the last day when your bleeding stops.</SectionHeading>
             <EndForm key={`${active._id}-${active.startDate}`} cycle={active} lastDay={lastDay} onSaved={afterChange} />
           </div>
+          <details className="auth-card past-card">
+            <summary>Missed an earlier period? Add it</summary>
+            <LogForm key={savedCount} finished onSaved={afterChange} />
+          </details>
         </>
       ) : (
         <div className="auth-card">
-          <SectionHeading icon="drop" title="Log your period">Tell us when it started. You can add your flow after that.</SectionHeading>
-          <StartForm onSaved={afterChange} />
+          <SectionHeading icon="drop" title="Log your period">Add a current period, or one you missed.</SectionHeading>
+          <LogForm key={savedCount} onSaved={afterChange} />
         </div>
       )}
       <HistoryCard title="Your periods" empty="Periods you log will appear here." list={history} describe={describePeriod}

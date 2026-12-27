@@ -786,3 +786,6 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .row-actions { display: flex; gap: 0.4rem; margin: 0.25rem 0 0 -0.6rem; }
 .row-actions button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; padding: 0 0.6rem; border: none; border-radius: 10px; background: none; color: var(--burgundy); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
 .row-actions button:hover { background: var(--cream); }
+.past-card summary { min-height: 28px; color: var(--burgundy); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.past-card[open] summary { margin-bottom: 1rem; }
+@media (max-width: 420px) { .field-pair { grid-template-columns: 1fr; } }

@@ -35,6 +35,20 @@ export const dateparamRules = [
     .withMessage('Date must be a valid ISO 8601 date'),
 ];
 
+// ── Reusable: optional endDate ────────────────────────────────────
+const endDateRule = body('endDate')
+  .optional()
+  .isISO8601()
+  .withMessage('End date must be a valid ISO 8601 date (e.g. 2026-07-09)')
+  .toDate()
+  .custom((value, { req }) => {
+    if (toMidnightUTC(value) > req.today) {
+      throw new Error('End date cannot be in the future');
+    }
+
+    return true;
+  });
+
 // ── POST /cycles ──────────────────────────────────────────────────
 export const startCycleRules = [
   body('startDate')
@@ -59,6 +73,8 @@ export const startCycleRules = [
 
       return true;
     }),
+
+  endDateRule,
 ];
 
 // ── PATCH /cycles/:cycleId ────────────────────────────────────────
@@ -78,18 +94,7 @@ export const updateCycleRules = [
       return true;
     }),
 
-  body('endDate')
-    .optional()
-    .isISO8601()
-    .withMessage('End date must be a valid ISO 8601 date (e.g. 2026-07-09)')
-    .toDate()
-    .custom((value, { req }) => {
-      if (toMidnightUTC(value) > req.today) {
-        throw new Error('End date cannot be in the future');
-      }
-
-      return true;
-    }),
+  endDateRule,
 
   body('notes')
     .optional()

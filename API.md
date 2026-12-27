@@ -950,7 +950,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
-| `startDate` | Must not be in the future. Must not be more than 7 days in the past (backdating limit). Must not overlap with an active cycle or a period already logged. |
+| `startDate` | Must not be in the future. Must not be more than 90 days in the past (backdating limit). Must not overlap with an active cycle or a period already logged. |
+| `endDate` | Optional: saves a finished period. Required when `startDate` is more than 10 days ago. At most 10 days after `startDate`. |
 
 **Success Response — `201 Created`**
 
@@ -978,7 +979,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Status | Message | When |
 |--------|---------|------|
-| `400` | Validation failed | Future date or >7 days back |
+| `400` | Validation failed | Future date, >90 days back, or `endDate` missing |
 | `409` | A cycle is already active | `endDate` is null on most recent cycle |
 | `401` | Unauthorised | Missing or invalid session cookie |
 

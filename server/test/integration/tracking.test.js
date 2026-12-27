@@ -119,6 +119,40 @@ test('a new cycle cannot overlap a logged period', async () => {
   assert.equal((await client.post('/cycles', { startDate: isoDay(-1) })).status, 201);
 });
 
+test('an older period needs its last day, and can fill a gap', async () => {
+  const client = await newUser();
+  const log = (start, end) => client.post('/cycles', { startDate: isoDay(start), ...(end !== undefined && { endDate: isoDay(end) }) });
+  assert.equal((await log(-91, -87)).status, 400);
+  assert.equal((await log(-11)).status, 400);
+  assert.equal((await log(-90, -86)).status, 201);
+  assert.equal((await log(-34, -30)).status, 201);
+  assert.equal((await log(-2)).status, 201); // still going
+
+  // The gap of 56 days is not averaged, so only the 32 days before the active one could be
+  assert.equal((await predictions(client)).averageCycleLength, 28);
+  const filled = await log(-62, -58);
+  assert.equal(filled.status, 201);
+  assert.equal(filled.body.data.cycle.periodLength, 5);
+  assert.deepEqual((await client.get('/cycles')).body.data.items.map((item) => item.cycleLength), [null, 28, 28, null]);
+
+  assert.equal((await log(-60, -56)).status, 409);
+  assert.equal((await log(-4, -1)).status, 409); // overlaps the active one
+  assert.equal((await log(-50)).status, 400);
+  assert.equal((await client.get('/cycles/active')).body.data.cycle.startDate.slice(0, 10), isoDay(-2));
+  assert.equal(day((await client.get('/users/me')).body.data.user.profile.lastPeriodDate), isoDay(-2));
+});
+
+test('a skipped month does not change the average or the pattern', async () => {
+  const client = await newUser();
+  await client.patch('/users/me', { cycleLength: 26 });
+  for (const start of [-88, -28]) {
+    await client.post('/cycles', { startDate: isoDay(start), endDate: isoDay(start + 4) });
+  }
+  const [latest] = (await client.get('/cycles')).body.data.items;
+  assert.deepEqual([latest.cycleLength, latest.isRegular], [60, null]);
+  assert.equal((await predictions(client)).averageCycleLength, 26); // falls back to the profile
+});
+
 test('an empty cycle update is rejected and keeps the notes', async () => {
   const client = await newUser();
   const { _id } = (await client.post('/cycles')).body.data.cycle;
@@ -316,6 +350,6 @@ test("'today' follows the user's time zone", async () => {
 test('future dates and unknown time zones are handled', async () => {
   const client = await newUser({ timeZone: 'Not/AZone' });
   assert.equal((await client.post('/cycles', { startDate: isoDay(2) })).status, 400);
-  assert.equal((await client.post('/cycles', { startDate: isoDay(-9) })).status, 400);
+  assert.equal((await client.post('/cycles', { startDate: isoDay(-91) })).status, 400);
   assert.equal((await client.post('/cycles', { startDate: isoDay(0) })).status, 201);
 });

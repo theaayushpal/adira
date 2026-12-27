@@ -98,7 +98,7 @@ export const LIMITS = {
   CUSTOM_SYMPTOM_MAX: 50,
   DIET_MAX: 200,
   MIN_AGE_YEARS: 13,
-  BACKDATE_DAYS_MAX: 7,
+  BACKDATE_DAYS_MAX: 90, // how long ago a logged period can have started
   START_CORRECTION_DAYS_MAX: 30, // how far a logged start date can be moved
 };
 

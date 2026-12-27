@@ -53,14 +53,14 @@ export const getAllCycles = asyncHandler(async (req, res) => {
 
 /**
  * createCycle
- * Starts a new cycle. startDate defaults to today if not provided.
+ * Logs a period. startDate defaults to today; with endDate it is saved as finished.
  */
 export const createCycle = asyncHandler(async (req, res) => {
-  const { startDate } = req.body;
+  const { startDate, endDate } = req.body ?? {};
 
   const cycle = await startCycle(
     req.user._id.toString(),
-    startDate,
+    { startDate, endDate },
     req.today
   );
 
