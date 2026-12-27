@@ -17,7 +17,7 @@ test('a normal cycle shows the phase, next period and where the estimate comes f
   const cycle = describeCycle(predictions, 'en-GB');
   assert.equal(cycle.title, 'Luteal phase');
   assert.deepEqual(cycle.facts[0], { label: 'Next period', value: '20 March 2026', note: 'in 3 days' });
-  assert.match(cycle.source, /setup details/);
+  assert.match(cycle.source, /details you entered/);
   assert.match(describeCycle({ ...predictions, basedOnCycles: 2 }).source, /logged/);
 });
 

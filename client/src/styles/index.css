@@ -12,6 +12,8 @@
     --text-dark:   #381018;
     --text-mid:    #7a2840;
     --text-soft:   #ad6070;
+    --burgundy:    #7d0f2c;
+    --line:        #e3bcc7;
   }
 
   html, body {
@@ -435,15 +437,46 @@ nav { position: relative; }
 .setup-actions .btn-ghost { min-height: 44px; padding: 0 0.75rem; }
 .setup-actions .btn-primary { min-height: 46px; margin-left: auto; }
 .setup-skip { justify-self: center; min-height: 44px; margin-top: 0.4rem; padding: 0 1rem; border: none; background: none; color: var(--text-mid); font: inherit; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.dashboard-shell { align-items: flex-start; text-align: left; }
+
+/* Setup, dashboard and profile share the burgundy card style of the sign-in pages */
+.member-page { width: min(100% - 3rem, 36rem); min-height: calc(100vh - 180px); margin: 0 auto; padding: 1.5rem 0 3rem; display: grid; align-content: start; gap: 1.1rem; }
+.member-page h1 { font-size: clamp(1.6rem, 4vw, 2.1rem); overflow-wrap: anywhere; }
+.member-page h2 { margin-bottom: 0.5rem; color: var(--text-dark); font-size: 1.15rem; font-weight: 600; }
+.member-page > .auth-message { margin: 0; }
+.setup .auth-card, .member-page .auth-card { border-color: #efcdd6; border-radius: 24px; background: #fff9fa; box-shadow: 0 12px 36px #7d0f2c14; }
+.setup .btn-primary, .member-page .btn-primary { min-height: 46px; background: var(--burgundy); font-weight: 500; box-shadow: none; }
+.setup .btn-primary:hover, .member-page .btn-primary:hover { background: #96173a; transform: none; }
+.member-page .auth-form .btn-primary { justify-self: start; margin-top: 0.6rem; }
+.member-page .auth-form .auth-message { margin: 0.4rem 0 0; }
+.member-page a.btn-primary { margin-top: 1rem; }
+.setup .auth-form input, .member-page .auth-form input, .auth-form select { border-color: var(--line); background-color: #fff; }
+.auth-form select { width: 100%; min-height: 46px; padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: 10px; color: var(--text-dark); font: inherit; }
+.setup .auth-form input:focus-visible, .member-page .auth-form input:focus-visible, .auth-form select:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 2px; }
+.setup .check-field input, .member-page .check-field input { accent-color: var(--burgundy); }
+.setup .setup-progress .on { background: var(--burgundy); }
+.member-page .setup-summary { margin: 1.1rem 0 0.8rem; }
+.member-page .setup-summary dd { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.member-page .setup-summary dd span { display: block; color: var(--text-mid); font-size: 0.85rem; font-weight: 400; }
+.setup .auth-field-help, .member-page .auth-field-help { color: var(--text-mid); font-size: 0.8rem; }
+.cycle-now { display: flex; align-items: center; gap: 1.5rem; }
+.cycle-now + .auth-field-help { margin-top: 1rem; }
+.cycle-now .setup-text + .setup-text { margin-top: 0.6rem; }
+.cycle-ring { position: relative; flex: none; width: 128px; height: 128px; }
+.cycle-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.cycle-ring circle { fill: none; stroke: var(--rose-pale); stroke-width: 8; }
+.cycle-ring .cycle-ring-on { stroke: var(--burgundy); }
+.cycle-ring p { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; color: var(--text-mid); font-size: 0.78rem; }
+.cycle-ring strong { color: var(--text-dark); font-size: 2rem; font-weight: 600; line-height: 1.15; }
+@media (max-width: 480px) {
+  .cycle-now { flex-direction: column; text-align: center; }
+  .member-page .auth-form input, .member-page .auth-form select, .setup .auth-form input { font-size: 1rem; }
+}
 @media (max-width: 900px) {
   .nav-notice { padding: 0 1.5rem; }
 }
 
 /* ── Sign-up, log-in and forgot-password: centred card ── */
 .page-auth {
-  --burgundy: #7d0f2c;
-  --line: #e3bcc7;
   display: flex; flex-direction: column; min-height: 100vh; background: #fdeef1;
 }
 .page-auth main { flex: 1; display: flex; }

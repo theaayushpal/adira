@@ -27,7 +27,7 @@ export function describeCycle(predictions, locale) {
   const date = (value) => formatDate(dateOnly(value), locale);
   const source = basedOnCycles > 0
     ? 'Estimated from the periods you have logged.'
-    : `Estimated from your setup details and a ${averageCycleLength}-day cycle.`;
+    : `Estimated from the details you entered and a ${averageCycleLength}-day cycle.`;
 
   if (isLate) {
     return {
@@ -49,7 +49,7 @@ export function describeCycle(predictions, locale) {
     late: false,
     facts: [
       { label: 'Next period', value: date(nextPeriodDate), note: inDays(daysUntilNextPeriod) },
-      { label: 'Fertile window', value: `${date(fertileWindowStart)} to ${date(fertileWindowEnd)}` },
+      { label: 'Fertile window this cycle', value: `${date(fertileWindowStart)} to ${date(fertileWindowEnd)}` },
     ],
     source,
   };
