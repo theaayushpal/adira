@@ -46,7 +46,17 @@ const startServer = async () => {
   await connectDB();
 
   // Start listening only after DB is confirmed connected
-  const server = app.listen(PORT, () => {
+  // Express 5 also calls this callback when listening fails, passing the error
+  const server = app.listen(PORT, async (error) => {
+    if (error) {
+      logger.error(error.code === 'EADDRINUSE'
+        ? `Port ${PORT} is already in use. Stop the other server, or set a different PORT, then try again.`
+        : `Could not start the server: ${error.message}`);
+      process.exitCode = 1;
+      await closeDB(); // nothing left to run, so the process ends here
+      return;
+    }
+
     logger.info(`Adira API running in ${process.env.NODE_ENV} mode on port ${PORT}`);
     logger.info(`Health check → http://localhost:${PORT}/api/v1/health`);
   });
