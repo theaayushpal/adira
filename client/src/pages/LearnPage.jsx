@@ -18,7 +18,7 @@ const sections = [
 function ComingSoon() {
   return (
     <>
-      <FormMessage type="info">Coming soon. We’ll add articles here once an expert has checked them.</FormMessage>
+      <FormMessage type="info">Coming soon. We’ll add articles here soon.</FormMessage>
       <section className="auth-card">
         <h2>What you’ll find here</h2>
         <ul className="topic-list">

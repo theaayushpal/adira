@@ -4,7 +4,7 @@ type: article
 category: history_culture
 tags: dharma texts, purity, taboo, history
 summary: The same tradition that set apart menstruating women also said that periods make women pure.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

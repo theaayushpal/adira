@@ -4,7 +4,7 @@ type: article
 category: reading
 tags: books, classical texts, ayurveda, translations
 summary: Free and printed translations of Ayurvedic, Vedic and epic texts, with notes on how to use each one.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

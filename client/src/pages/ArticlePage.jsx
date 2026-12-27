@@ -108,8 +108,10 @@ function Article({ slug }) {
         <p className="article-meta">{articleMeta(article)}</p>
         <h1>{article.title}</h1>
         <p className="article-summary">{article.summary}</p>
-        <p className="article-dates">{[updatedNote(article), article.status === 'published' && reviewNote(article)].filter(Boolean).join(' · ')}</p>
-        {article.status !== 'published' && <FormMessage type="info">{reviewNote(article)}. Please don’t rely on it yet.</FormMessage>}
+        <p className="article-dates">{[updatedNote(article), article.reviewedBy && reviewNote(article)].filter(Boolean).join(' · ')}</p>
+        {!article.reviewedBy && (
+          <FormMessage type="info">{reviewNote(article)}. Written with AI help from the sources below. For general reading, not medical advice.</FormMessage>
+        )}
         <Contents body={article.body} />
         <Markdown components={markdownParts}>{article.body}</Markdown>
         <p className="field-help">This article is for learning only. It can’t replace advice from a health professional.</p>

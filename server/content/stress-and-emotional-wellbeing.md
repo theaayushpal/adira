@@ -4,7 +4,7 @@ type: article
 category: wellness
 tags: stress, mood, mental health, self-care
 summary: How stress and your cycle can affect each other, and gentle ways to look after yourself.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

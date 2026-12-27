@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: endometriosis, pain, periods, fertility
 summary: About 1 in 10 women have it, yet diagnosis often takes years. Know the signs and how to ask for help.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -33,9 +33,10 @@ const statsSchema = new mongoose.Schema(
   { _id: false }
 );
 
-// Reviewed and published articles must name their reviewer and the date
+// "Reviewed" needs a named reviewer and a date. An article can be published without them,
+// and the pages then say it is not expert-reviewed. Naming only one of the two is a mistake.
 function needsReviewer() {
-  return [CONTENT_STATUS.REVIEWED, CONTENT_STATUS.PUBLISHED].includes(this.status);
+  return this.status === CONTENT_STATUS.REVIEWED || Boolean(this.reviewedBy || this.reviewedOn);
 }
 
 // ── Main EducationalContent Schema ────────────────────────────────
@@ -122,13 +123,13 @@ const educationalContentSchema = new mongoose.Schema(
       type:     String,
       trim:     true,
       default:  null,
-      required: [needsReviewer, 'Add reviewedBy and reviewedOn before this status'],
+      required: [needsReviewer, 'Add both reviewedBy and reviewedOn'],
     },
 
     reviewedOn: {
       type:     Date,
       default:  null,
-      required: [needsReviewer, 'Add reviewedBy and reviewedOn before this status'],
+      required: [needsReviewer, 'Add both reviewedBy and reviewedOn'],
     },
 
     // When the text last changed. (updatedAt also moves with every view.)

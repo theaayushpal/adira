@@ -4,7 +4,7 @@ type: article
 category: history_culture
 tags: menarche, history, tamil nadu, first period
 summary: In some communities a first period brings gifts and guests. Girls describe both the joy and the harder side.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -4,7 +4,7 @@ type: article
 category: history_culture
 tags: mythology, indra, vedas, taboo
 summary: A story in the Taittiriya Samhita links periods with a god's guilt. Here is what it says and how it was used.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -4,7 +4,7 @@ type: tip
 category: wellness
 tags: habits, self-care, sleep, exercise
 summary: You don't need a perfect routine. These simple habits are the ones with the best support.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

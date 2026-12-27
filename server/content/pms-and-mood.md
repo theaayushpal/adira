@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: pms, mood, hormones, self-care
 summary: Why you may feel different before your period, what can help, and when to ask for support.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

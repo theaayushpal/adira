@@ -4,7 +4,7 @@ type: tip
 category: reading
 tags: websites, women's health, research, support
 summary: Where to look things up, where to find support, and five questions that help you spot bad advice.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

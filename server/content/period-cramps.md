@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: cramps, pain, periods, self-care
 summary: Why cramps happen, simple things that can ease them, and the signs that deserve a health professional's attention.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -4,7 +4,7 @@ type: tip
 category: menstrual_health
 tags: products, hygiene, periods, basics
 summary: Pads, tampons, cups and period underwear compared, with how often to change each one.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -4,7 +4,7 @@ type: article
 category: ayurveda
 tags: rajasvala paricharya, ayurveda, evidence, self-care
 summary: Where the traditional period rules come from, what research has tested, and how to decide for yourself.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -4,7 +4,7 @@ type: myth_vs_reality
 category: menstrual_health
 tags: swimming, exercise, periods, products
 summary: Yes, you can. Here is what to wear, and the truth behind four common myths.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

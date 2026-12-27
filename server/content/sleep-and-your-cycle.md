@@ -4,7 +4,7 @@ type: article
 category: wellness
 tags: sleep, hormones, pms, self-care
 summary: What changes in the days around a period, and small habits that make rest easier.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

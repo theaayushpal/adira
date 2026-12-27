@@ -33,6 +33,7 @@ const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', { day:
 /** What members see about checking. Never says "reviewed" without a named reviewer. */
 export function reviewNote({ status, reviewedBy, reviewedOn }) {
   if (['reviewed', 'published'].includes(status) && reviewedBy && reviewedOn) return `Reviewed by ${reviewedBy} on ${formatDate(reviewedOn)}`;
+  if (status === 'published') return 'Not expert-reviewed';
   return status === 'draft' ? 'Draft: still being written' : 'Draft: waiting for expert review';
 }
 

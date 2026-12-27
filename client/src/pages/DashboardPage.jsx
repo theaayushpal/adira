@@ -178,7 +178,7 @@ export default function DashboardPage() {
 
       <div className="dash-row">
         <PromoCard icon="book" title="ADIRA Learn" to="/learn" action="Explore Learn" art={<Books />}>
-          Simple articles about periods, symptoms and your body. The first ones are coming soon.
+          Simple articles about periods, symptoms and your body, with sources.
         </PromoCard>
         <PromoCard icon="sparkle" title="Ask ADIRA" badge={<AiBadge />} to="/ask" action="See the plan" art={<ChatArt />}>
           An AI assistant for simple questions about your cycle. It isn’t ready yet.

@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: pmdd, pms, mood, hormones
 summary: PMDD is a real, treatable condition. Learn how it differs from PMS and what help looks like.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: heavy bleeding, periods, anaemia, iron
 summary: Simple ways to tell if your bleeding is heavy, why it matters for your iron levels, and what can help.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

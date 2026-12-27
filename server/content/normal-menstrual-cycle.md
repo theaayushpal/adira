@@ -4,7 +4,7 @@ type: faq
 category: menstrual_health
 tags: cycle, periods, basics
 summary: How to count your cycle, how much variation is common, and when a change is worth checking.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

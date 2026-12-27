@@ -4,7 +4,7 @@ type: article
 category: reading
 tags: research, science, evidence, studies
 summary: A guide to important studies on cycles, pain, PMOS and menstrual health in India, with one line on each.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

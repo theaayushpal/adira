@@ -4,7 +4,7 @@ type: article
 category: ayurveda
 tags: sushruta samhita, ayurveda, classical texts, history
 summary: The text gives ages for first and last periods, describes heavy and absent bleeding, and sets out strict rules.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

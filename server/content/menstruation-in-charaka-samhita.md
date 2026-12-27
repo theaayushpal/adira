@@ -4,7 +4,7 @@ type: article
 category: ayurveda
 tags: charaka samhita, ayurveda, classical texts, history
 summary: How one of Ayurveda's oldest texts described a healthy period, period problems, and rules for the first three nights.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

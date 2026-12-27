@@ -4,7 +4,7 @@ type: article
 category: wellness
 tags: exercise, cramps, pms, self-care
 summary: Exercise is safe during a period and may ease pain. You don't need a special plan for each phase.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

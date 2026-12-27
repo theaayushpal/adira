@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: hormones, ovulation, cycle, fertility
 summary: How oestrogen, progesterone and LH guide your cycle, and why ovulation is hard to predict from dates alone.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

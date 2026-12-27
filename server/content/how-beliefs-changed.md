@@ -4,7 +4,7 @@ type: article
 category: history_culture
 tags: history, taboo, rights, law
 summary: From Vedic stories to a 2026 Supreme Court judgment: a short timeline, with the gaps marked honestly.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

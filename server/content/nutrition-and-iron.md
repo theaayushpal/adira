@@ -4,7 +4,7 @@ type: article
 category: wellness
 tags: nutrition, iron, anaemia, self-care
 summary: What balanced eating can do for you, which foods contain iron, and why "period diets" promise too much.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

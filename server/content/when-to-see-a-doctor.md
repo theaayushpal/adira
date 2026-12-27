@@ -4,7 +4,7 @@ type: tip
 category: menstrual_health
 tags: warning signs, doctor, pain, heavy bleeding
 summary: A clear checklist: what needs emergency care, what needs an appointment, and what to bring.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

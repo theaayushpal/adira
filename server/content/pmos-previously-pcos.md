@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: pmos, pcos, hormones, irregular
 summary: PCOS has a new name. Learn what the condition is, its signs, and how it is diagnosed and managed.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

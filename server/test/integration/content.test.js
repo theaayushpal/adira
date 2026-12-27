@@ -78,10 +78,12 @@ test('article files are drafts until they are reviewed, and saving again keeps v
   const write = (details, body = `Body\n\n${sources}`) => fs.writeFile(path.join(folder, 'sleep.md'),
     `---\ntitle: Sleep: a guide\ntype: tip\ncategory: wellness\ntags: sleep, rest\nsummary: Short.\nupdatedOn: 2026-01-01\n${details}\n---\n${body}\n`);
   try {
-    for (const status of ['published', 'reviewed']) {
-      await write(`status: ${status}\nreviewedBy:\nreviewedOn:`);
-      await assert.rejects(readArticles(folder), /sleep\.md: .*Add reviewedBy/);
+    for (const details of ['status: reviewed', 'status: published\nreviewedBy: Dr Test']) {
+      await write(details);
+      await assert.rejects(readArticles(folder), /sleep\.md: .*Add both reviewedBy/);
     }
+    await write('status: published');
+    assert.equal((await readArticles(folder))[0].reviewedBy, null);
     await write('status: checked');
     await assert.rejects(readArticles(folder), /status must be one of/);
     await write('status: draft\nreviewedOn: soon');

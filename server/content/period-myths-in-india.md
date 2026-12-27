@@ -4,7 +4,7 @@ type: myth_vs_reality
 category: history_culture
 tags: myths, taboo, food, bathing
 summary: Pickles, temples, baths and exercise: common beliefs, where they stand, and what the evidence says.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

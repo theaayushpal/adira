@@ -4,7 +4,7 @@ type: article
 category: history_culture
 tags: festivals, history, taboo, kamakhya, odisha, assam
 summary: Two Indian festivals honour the menstruation of a goddess or the earth. What happens, and what it changes for women.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

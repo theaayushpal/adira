@@ -4,7 +4,7 @@ type: article
 category: history_culture
 tags: mahabharata, draupadi, mythology, dignity
 summary: In a turning point of the Mahabharata, Draupadi is dragged to court during her period, and she fights back with a question.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

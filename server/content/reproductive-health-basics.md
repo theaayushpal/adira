@@ -4,7 +4,7 @@ type: faq
 category: menstrual_health
 tags: anatomy, fertility, discharge, basics
 summary: Plain answers to questions many of us were never taught to ask.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

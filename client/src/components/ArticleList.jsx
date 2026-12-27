@@ -11,7 +11,7 @@ export default function ArticleList({ articles }) {
           <span>{articleMeta(article)}</span>
           <h3><Link to={`/learn/${article.slug}`}>{article.title}</Link></h3>
           <p>{article.summary}</p>
-          {article.status !== 'published' && <small>{reviewNote(article)}</small>}
+          <small>{reviewNote(article)}</small>
           {article.isBookmarked !== undefined && <BookmarkButton article={article} />}
         </li>
       ))}

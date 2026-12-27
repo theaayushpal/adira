@@ -2,7 +2,7 @@
 
 One Markdown file per article. The file name is its web address: `period-cramps.md` opens at `/learn/period-cramps`.
 
-**These are drafts. No expert has checked them.** Never set `reviewed` or `published` until a qualified person really has: a doctor for health topics, and a Sanskrit, Ayurveda or history scholar for the older texts.
+**No expert has checked these articles.** ADIRA is a portfolio project, so they are published with a “Not expert-reviewed” label. Only fill in `reviewedBy` when a qualified person really has checked the article.
 
 The top of each file holds its details:
 
@@ -13,7 +13,7 @@ The top of each file holds its details:
 | `tags` | Separated by commas. Articles that share a tag are shown as related. |
 | `status` | `draft` (unfinished), `review_required` (ready for an expert), `reviewed` (checked, still hidden) or `published` (members can see it) |
 | `updatedOn` | The day the text last changed (YYYY-MM-DD) |
-| `reviewedBy`, `reviewedOn` | The reviewer's name and role, and the date (YYYY-MM-DD). Needed for `reviewed` and `published`. |
+| `reviewedBy`, `reviewedOn` | The reviewer's name and role, and the date (YYYY-MM-DD). Needed for `reviewed`. Without them a published article is labelled “Not expert-reviewed”. |
 
 Every article ends with a `## Sources` list of links. Cite only pages you have opened.
 

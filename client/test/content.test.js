@@ -18,8 +18,9 @@ test('only valid filters reach the server', () => {
 test('an article is only called reviewed when a reviewer and date are named', () => {
   const review = { reviewedBy: 'Dr Test', reviewedOn: '2026-01-02T00:00:00.000Z' };
   assert.equal(reviewNote({ status: 'published', ...review }), 'Reviewed by Dr Test on 2 January 2026');
+  assert.equal(reviewNote({ status: 'published' }), 'Not expert-reviewed');
   assert.equal(reviewNote({ status: 'draft' }), 'Draft: still being written');
-  for (const article of [{ status: 'review_required', ...review }, { status: 'published' }, {}]) {
+  for (const article of [{ status: 'review_required', ...review }, {}]) {
     assert.equal(reviewNote(article), 'Draft: waiting for expert review');
   }
   assert.equal(updatedNote({ updatedOn: '2026-12-27T00:00:00.000Z' }), 'Last updated 27 December 2026');

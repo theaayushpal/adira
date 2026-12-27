@@ -4,7 +4,7 @@ type: article
 category: ayurveda
 tags: ayurveda, safety, herbs, supplements
 summary: "Natural" doesn't always mean safe. What to know about heavy metals, ashwagandha and pregnancy.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

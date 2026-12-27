@@ -2,7 +2,7 @@
 
 27 December 2026
 
-36 articles are written and linked to their sources. **None is published, and none has been checked by a doctor or scholar.** The real (Atlas) database was not changed.
+36 articles are written and linked to their sources. **None has been checked by a doctor or scholar.** Update, 28 December 2026: ADIRA is a portfolio project, so 35 are published with a “Not expert-reviewed” label. The unfinished Ashtanga Hridaya draft stays hidden.
 
 ## 1. Articles
 
@@ -10,62 +10,62 @@
 
 | Article | Status |
 |---|---|
-| [Endometriosis: more than a painful period](../server/content/endometriosis.md) | Review required |
-| [The four phases of your cycle](../server/content/four-cycle-phases.md) | Review required |
-| [Heavy periods: how much is too much?](../server/content/heavy-periods.md) | Review required |
-| [Hormones and ovulation, explained simply](../server/content/hormones-and-ovulation.md) | Review required |
-| [Irregular periods: common causes and next steps](../server/content/irregular-periods.md) | Review required |
-| [Menstrual hygiene: what matters and what doesn't](../server/content/menstrual-hygiene.md) | Review required |
-| [What is a normal menstrual cycle?](../server/content/normal-menstrual-cycle.md) | Review required |
-| [Period cramps: what helps, and when to get checked](../server/content/period-cramps.md) | Review required |
-| [Period products: choosing and using them safely](../server/content/period-products.md) | Review required |
-| [PMDD: when premenstrual symptoms are severe](../server/content/pmdd.md) | Review required |
-| [PMOS: the condition that used to be called PCOS](../server/content/pmos-previously-pcos.md) | Review required |
-| [PMS and your mood: what's common and what helps](../server/content/pms-and-mood.md) | Review required |
-| [Know your body: reproductive health basics](../server/content/reproductive-health-basics.md) | Review required |
-| [Can you swim on your period?](../server/content/swimming-on-your-period.md) | Review required |
-| [When to see a doctor about your period](../server/content/when-to-see-a-doctor.md) | Review required |
+| [Endometriosis: more than a painful period](../server/content/endometriosis.md) | Published, not expert-reviewed |
+| [The four phases of your cycle](../server/content/four-cycle-phases.md) | Published, not expert-reviewed |
+| [Heavy periods: how much is too much?](../server/content/heavy-periods.md) | Published, not expert-reviewed |
+| [Hormones and ovulation, explained simply](../server/content/hormones-and-ovulation.md) | Published, not expert-reviewed |
+| [Irregular periods: common causes and next steps](../server/content/irregular-periods.md) | Published, not expert-reviewed |
+| [Menstrual hygiene: what matters and what doesn't](../server/content/menstrual-hygiene.md) | Published, not expert-reviewed |
+| [What is a normal menstrual cycle?](../server/content/normal-menstrual-cycle.md) | Published, not expert-reviewed |
+| [Period cramps: what helps, and when to get checked](../server/content/period-cramps.md) | Published, not expert-reviewed |
+| [Period products: choosing and using them safely](../server/content/period-products.md) | Published, not expert-reviewed |
+| [PMDD: when premenstrual symptoms are severe](../server/content/pmdd.md) | Published, not expert-reviewed |
+| [PMOS: the condition that used to be called PCOS](../server/content/pmos-previously-pcos.md) | Published, not expert-reviewed |
+| [PMS and your mood: what's common and what helps](../server/content/pms-and-mood.md) | Published, not expert-reviewed |
+| [Know your body: reproductive health basics](../server/content/reproductive-health-basics.md) | Published, not expert-reviewed |
+| [Can you swim on your period?](../server/content/swimming-on-your-period.md) | Published, not expert-reviewed |
+| [When to see a doctor about your period](../server/content/when-to-see-a-doctor.md) | Published, not expert-reviewed |
 
 ### B. Ayurveda
 
 | Article | Status |
 |---|---|
-| [Using Ayurvedic products safely](../server/content/ayurvedic-products-safety.md) | Review required |
+| [Using Ayurvedic products safely](../server/content/ayurvedic-products-safety.md) | Published, not expert-reviewed |
 | [Menstruation in the Ashtanga Hridaya](../server/content/menstruation-in-ashtanga-hridaya.md) | Draft (unfinished) |
-| [What the Charaka Samhita says about menstruation](../server/content/menstruation-in-charaka-samhita.md) | Review required |
-| [What the Sushruta Samhita says about menstruation](../server/content/menstruation-in-sushruta-samhita.md) | Review required |
-| [Rajasvala paricharya: the old menstrual regimen and today's evidence](../server/content/rajasvala-paricharya.md) | Review required |
+| [What the Charaka Samhita says about menstruation](../server/content/menstruation-in-charaka-samhita.md) | Published, not expert-reviewed |
+| [What the Sushruta Samhita says about menstruation](../server/content/menstruation-in-sushruta-samhita.md) | Published, not expert-reviewed |
+| [Rajasvala paricharya: the old menstrual regimen and today's evidence](../server/content/rajasvala-paricharya.md) | Published, not expert-reviewed |
 
 ### C. History and culture
 
 | Article | Status |
 |---|---|
-| [Draupadi in the assembly hall](../server/content/draupadi-in-the-sabha.md) | Review required |
-| [When the earth menstruates: Ambubachi and Raja Parba](../server/content/festivals-ambubachi-and-raja-parba.md) | Review required |
-| [First-period ceremonies in India](../server/content/first-period-ceremonies.md) | Review required |
-| [How ideas about periods have changed in India](../server/content/how-beliefs-changed.md) | Review required |
-| [Impure or pure? Old Indian texts said both](../server/content/impure-or-pure-old-law-texts.md) | Review required |
-| [Indra's guilt: a Vedic story about why women menstruate](../server/content/indra-and-the-origin-of-menstruation.md) | Review required |
-| [Six period myths in India, checked](../server/content/period-myths-in-india.md) | Review required |
+| [Draupadi in the assembly hall](../server/content/draupadi-in-the-sabha.md) | Published, not expert-reviewed |
+| [When the earth menstruates: Ambubachi and Raja Parba](../server/content/festivals-ambubachi-and-raja-parba.md) | Published, not expert-reviewed |
+| [First-period ceremonies in India](../server/content/first-period-ceremonies.md) | Published, not expert-reviewed |
+| [How ideas about periods have changed in India](../server/content/how-beliefs-changed.md) | Published, not expert-reviewed |
+| [Impure or pure? Old Indian texts said both](../server/content/impure-or-pure-old-law-texts.md) | Published, not expert-reviewed |
+| [Indra's guilt: a Vedic story about why women menstruate](../server/content/indra-and-the-origin-of-menstruation.md) | Published, not expert-reviewed |
+| [Six period myths in India, checked](../server/content/period-myths-in-india.md) | Published, not expert-reviewed |
 
 ### D. Wellness
 
 | Article | Status |
 |---|---|
-| [Moving your body through your cycle](../server/content/exercise-and-your-cycle.md) | Review required |
-| [Seven steady habits for menstrual health](../server/content/healthy-habits.md) | Review required |
-| [Food, iron and your period](../server/content/nutrition-and-iron.md) | Review required |
-| [Why sleep can feel harder before your period](../server/content/sleep-and-your-cycle.md) | Review required |
-| [Stress, feelings and your cycle](../server/content/stress-and-emotional-wellbeing.md) | Review required |
+| [Moving your body through your cycle](../server/content/exercise-and-your-cycle.md) | Published, not expert-reviewed |
+| [Seven steady habits for menstrual health](../server/content/healthy-habits.md) | Published, not expert-reviewed |
+| [Food, iron and your period](../server/content/nutrition-and-iron.md) | Published, not expert-reviewed |
+| [Why sleep can feel harder before your period](../server/content/sleep-and-your-cycle.md) | Published, not expert-reviewed |
+| [Stress, feelings and your cycle](../server/content/stress-and-emotional-wellbeing.md) | Published, not expert-reviewed |
 
 ### E. Books and reading
 
 | Article | Status |
 |---|---|
-| [Ancient Indian texts you can read in English](../server/content/reading-ancient-texts.md) | Review required |
-| [Books about periods and women's health](../server/content/reading-books.md) | Review required |
-| [Research papers worth knowing](../server/content/reading-research-papers.md) | Review required |
-| [Trusted websites for menstrual health](../server/content/reading-trusted-websites.md) | Review required |
+| [Ancient Indian texts you can read in English](../server/content/reading-ancient-texts.md) | Published, not expert-reviewed |
+| [Books about periods and women's health](../server/content/reading-books.md) | Published, not expert-reviewed |
+| [Research papers worth knowing](../server/content/reading-research-papers.md) | Published, not expert-reviewed |
+| [Trusted websites for menstrual health](../server/content/reading-trusted-websites.md) | Published, not expert-reviewed |
 
 ## 2. Sources
 
@@ -175,7 +175,7 @@ Each article is one Markdown file. `npm run content -- --save` copies the files 
 
 `draft` → `review_required` → `reviewed` → `published`
 
-Only `published` articles reach members. The server refuses `reviewed` or `published` without a reviewer's name and date. The five topics replace the old ones (health, nutrition, mental health, hygiene, science).
+Only `published` articles reach members. `reviewed` needs a reviewer's name and date. A published article without them is labelled “Not expert-reviewed”. The five topics replace the old ones (health, nutrition, mental health, hygiene, science).
 
 ## 5. Features
 

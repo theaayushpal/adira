@@ -4,7 +4,7 @@ type: article
 category: reading
 tags: books, women's health, history, education
 summary: Modern books for girls, parents and curious adults, with honest notes on what each one offers.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

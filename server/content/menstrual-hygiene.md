@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: hygiene, products, infection, periods
 summary: Clean hands, dry materials and no douching. A calm guide to staying comfortable and healthy.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

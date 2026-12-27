@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: cycle, hormones, ovulation, basics
 summary: What happens in your body from the first day of one period to the day before the next.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:

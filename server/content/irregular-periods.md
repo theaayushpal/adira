@@ -4,7 +4,7 @@ type: article
 category: menstrual_health
 tags: irregular, cycle, periods, hormones
 summary: What counts as irregular, the everyday reasons it happens, and when to get it checked.
-status: review_required
+status: published
 updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:
