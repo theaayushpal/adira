@@ -44,6 +44,10 @@ import bookmarkRoutes from './bookmark.routes.js';
 router.use('/content',   contentRoutes);
 router.use('/bookmarks', bookmarkRoutes);
 
+// ── Ask ADIRA ─────────────────────────────────────────────────────
+import askRoutes from './ask.routes.js';
+router.use('/ask', askRoutes);
+
 // ── Phase 5 — Community ───────────────────────────────────────────
 import { postRouter, commentRouter, reactionRouter } from './community.routes.js';
 // Postponed until the core app is stable and reporting/moderation exists.

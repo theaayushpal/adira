@@ -116,6 +116,9 @@ export const LIMITS = {
   DIET_MAX: 200,
   MIN_AGE_YEARS: 13,
   BACKDATE_DAYS_MAX: 183, // 6 months: how long ago a period or symptom entry can be
+  QUESTION_MAX: 300, // Ask ADIRA
+  QUESTIONS_REMEMBERED: 2,
+  QUESTIONS_PER_DAY: 20,
   START_CORRECTION_DAYS_MAX: 30, // how far a logged start date can be moved
 };
 

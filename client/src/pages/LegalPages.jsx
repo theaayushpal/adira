@@ -32,6 +32,8 @@ export function PrivacyPage() {
         <li>Your name, email address and profile picture from Google, if you sign in with Google.</li>
         <li>Health details you choose to add, such as cycle dates, symptoms and mood.</li>
       </ul>
+      <h2>Ask ADIRA</h2>
+      <p>When you use Ask ADIRA, the questions you type are sent to Groq, an outside AI service, to write the answer. Your account details and health logs are not sent, and ADIRA does not save the chat. Please do not type personal details.</p>
       <h2>Cookies</h2>
       <p>ADIRA uses cookies to keep you signed in and to protect your account.</p>
       <h2>Still to be written</h2>

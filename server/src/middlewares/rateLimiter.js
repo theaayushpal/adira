@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { LIMITS } from '../config/constants.js';
 
 /**
  * rateLimiter.js
@@ -30,6 +31,23 @@ export const authLimiter = rateLimit({
   legacyHeaders:    false,      // Disable X-RateLimit-* legacy headers
   handler:          tooManyRequestsHandler,
   skipSuccessfulRequests: false,
+});
+
+// ── Ask ADIRA limiter ────────────────────────────────────────────
+// Applied to: POST /api/v1/ask, after authenticate
+// One member cannot use up the AI's free daily allowance. Failed answers are not counted.
+export const askLimiter = rateLimit({
+  windowMs:           24 * 60 * 60 * 1000,
+  max:                LIMITS.QUESTIONS_PER_DAY,
+  standardHeaders:    true,
+  legacyHeaders:      false,
+  keyGenerator:       (req) => req.user._id.toString(),
+  skipFailedRequests: true,
+  handler: (req, res) => res.status(429).json({
+    success: false,
+    message: `You’ve asked ${LIMITS.QUESTIONS_PER_DAY} questions, which is the limit for one day. Please come back tomorrow.`,
+    errors: [],
+  }),
 });
 
 // ── API limiter ───────────────────────────────────────────────────
