@@ -90,29 +90,32 @@ export const calculatePhases = (startDate, cycleLength, periodLength) => {
 };
 
 /**
- * getAverageCycleLength
+ * getAverages
  * Averages the user's last 6 completed cycles.
  * A first cycle has no length yet, and a gap left by an unlogged period is not a
- * real length, so both count towards `count` but not towards the average.
+ * real length, so both count towards `count` but not towards the cycle average.
  *
  * @param {string} userId
- * @returns {{ average: number|null, count: number }}
+ * @returns {{ cycleLength: number|null, periodLength: number|null, count: number }}
  */
-const getAverageCycleLength = async (userId) => {
+const getAverages = async (userId) => {
   const completedCycles = await CycleLog.find({
     userId,
     endDate: { $ne: null },
   })
     .sort({ startDate: -1 })
     .limit(6)
-    .select('cycleLength');
+    .select('cycleLength periodLength');
 
-  const lengths = completedCycles.map((c) => c.cycleLength).filter(isUsableLength);
-  const average = lengths.length > 0
+  const average = (lengths) => (lengths.length > 0
     ? Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length)
-    : null;
+    : null);
 
-  return { average, count: completedCycles.length };
+  return {
+    cycleLength:  average(completedCycles.map((c) => c.cycleLength).filter(isUsableLength)),
+    periodLength: average(completedCycles.map((c) => c.periodLength).filter((length) => length != null)),
+    count:        completedCycles.length,
+  };
 };
 
 /**
@@ -192,6 +195,20 @@ const assertNoOverlap = async (userId, start, end, ignoredId = null) => {
   if (overlapping) throw new ApiError(409, 'These dates overlap a period you have already logged');
 };
 
+/**
+ * Runs one user's period changes one after another, so two saves at the same moment
+ * can't both pass the overlap check. This holds for one running server.
+ */
+const queues = new Map();
+const inTurn = (change) => (userId, ...args) => {
+  const result = (queues.get(userId) ?? Promise.resolve()).then(() => change(userId, ...args));
+  const settled = result.catch(() => {}).then(() => {
+    if (queues.get(userId) === settled) queues.delete(userId);
+  });
+  queues.set(userId, settled);
+  return result;
+};
+
 /** Points the symptom logs inside a cycle's dates, and no others, at that cycle. */
 const linkSymptomLogs = async (userId, { _id, startDate, endDate }) => {
   await SymptomLog.updateMany({ userId, cycleLogId: _id }, { $set: { cycleLogId: null } });
@@ -215,7 +232,7 @@ const linkSymptomLogs = async (userId, { _id, startDate, endDate }) => {
  * @param {Date} today - the user's local date
  * @returns {object} the created cycle document
  */
-export const startCycle = async (userId, { startDate, endDate } = {}, today = todayUTC()) => {
+export const startCycle = inTurn(async (userId, { startDate, endDate } = {}, today = todayUTC()) => {
   const start = toMidnightUTC(startDate || today);
   const end   = endDate ? toMidnightUTC(endDate) : null;
 
@@ -239,7 +256,7 @@ export const startCycle = async (userId, { startDate, endDate } = {}, today = to
   await recalculateHistory(userId);
 
   return CycleLog.findById(cycle._id).lean();
-};
+});
 
 /**
  * findOwnCycle
@@ -300,7 +317,7 @@ const recalculateHistory = async (userId) => {
  * @param {Date} today - the user's local date
  * @returns {object} updated cycle document
  */
-export const updateCycleDates = async (userId, cycleId, { startDate, endDate, notes }, today = todayUTC()) => {
+export const updateCycleDates = inTurn(async (userId, cycleId, { startDate, endDate, notes }, today = todayUTC()) => {
   const cycle    = await findOwnCycle(userId, cycleId, 'update');
   const oldStart = toMidnightUTC(cycle.startDate);
   const start    = startDate ? toMidnightUTC(startDate) : oldStart;
@@ -322,18 +339,18 @@ export const updateCycleDates = async (userId, cycleId, { startDate, endDate, no
   await recalculateHistory(userId);
 
   return CycleLog.findById(cycle._id).lean();
-};
+});
 
 /**
  * deleteCycle
  * Permanently deletes a logged cycle. Symptom logs are kept, but unlinked.
  */
-export const deleteCycle = async (userId, cycleId) => {
+export const deleteCycle = inTurn(async (userId, cycleId) => {
   const cycle = await findOwnCycle(userId, cycleId, 'delete');
   await cycle.deleteOne();
   await SymptomLog.updateMany({ userId, cycleLogId: cycle._id }, { $set: { cycleLogId: null } });
   await recalculateHistory(userId);
-};
+});
 
 /**
  * updateCycleNotes
@@ -372,7 +389,7 @@ export const updateCycleNotes = async (userId, cycleId, notes) => {
  * @param {Date} today - the user's local date
  * @returns {object} { date, intensity }
  */
-export const logFlow = async (userId, cycleId, date, intensity, today = todayUTC()) => {
+export const logFlow = inTurn(async (userId, cycleId, date, intensity, today = todayUTC()) => {
   validateObjectId(cycleId, 'cycle ID');
 
   const cycle = await CycleLog.findById(cycleId);
@@ -417,7 +434,7 @@ export const logFlow = async (userId, cycleId, date, intensity, today = todayUTC
   });
 
   return { date: logDate, intensity };
-};
+});
 
 /**
  * getCycles
@@ -518,10 +535,12 @@ export const getPredictions = async (userId, {
   today = todayUTC(),
 } = {}) => {
   // Get average from actual logged cycles (most accurate)
-  const { average: avgFromLogs, count } = await getAverageCycleLength(userId);
+  const averages = await getAverages(userId);
 
-  // Use logged average if available, otherwise fall back to user profile setting
-  const avgCycleLength = avgFromLogs || cycleLength;
+  // Use logged averages if available, otherwise fall back to user profile settings
+  const avgCycleLength  = averages.cycleLength ?? cycleLength;
+  const avgPeriodLength = averages.periodLength ?? periodLength;
+  const { count } = averages;
 
   // Get the most recent cycle to find the last period start date
   const lastCycle = await CycleLog.findOne({ userId })
@@ -544,6 +563,7 @@ export const getPredictions = async (userId, {
       isLate:              false,
       daysLate:            0,
       averageCycleLength:  null,
+      averagePeriodLength: avgPeriodLength,
       basedOnCycles:       0,
       confidence:          'none',
     };
@@ -567,8 +587,11 @@ export const getPredictions = async (userId, {
   const fertileWindowStart = addDays(ovulationDate, -5);
   const fertileWindowEnd   = addDays(ovulationDate, 1);
 
-  // Current phase
-  const currentPhase = determineCurrentPhase(today, lastStart, avgCycleLength, periodLength);
+  // Current phase. What was logged for this period comes before the usual length.
+  const isLogged     = lastCycle && +toMidnightUTC(lastCycle.startDate) === +lastStart;
+  const isActive     = isLogged && !lastCycle.endDate && currentCycleDay <= MAX_DAYS_AFTER_START + 1;
+  const thisPeriod   = isLogged && lastCycle.endDate ? daysBetween(lastStart, lastCycle.endDate) + 1 : avgPeriodLength;
+  const currentPhase = isActive ? 'menstrual' : determineCurrentPhase(today, lastStart, avgCycleLength, thisPeriod);
 
   return {
     nextPeriodDate,
@@ -581,6 +604,7 @@ export const getPredictions = async (userId, {
     currentPhase,
     currentCycleDay,
     averageCycleLength:  avgCycleLength,
+    averagePeriodLength: avgPeriodLength,
     basedOnCycles:       count,
     confidence:          determineConfidence(count),
   };

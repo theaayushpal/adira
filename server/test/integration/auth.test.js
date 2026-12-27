@@ -44,7 +44,10 @@ test('duplicate emails and usernames are still rejected', async () => {
 test('sign in, session and sign out work end to end', async () => {
   const client = new TestClient(app.baseUrl);
   await client.register('flow@example.com');
+  const copied = new Map(client.cookies);
   assert.equal((await client.post('/auth/logout')).status, 200);
+  assert.equal((await client.get('/auth/me')).status, 401);
+  client.cookies = copied; // a session cookie copied before signing out
   assert.equal((await client.get('/auth/me')).status, 401);
   assert.equal((await client.post('/auth/login', { email: 'flow@example.com', password: 'Wrong1234' })).status, 401);
   assert.equal((await client.post('/auth/login', { email: 'FLOW@example.com', password: 'Password1' })).status, 200);

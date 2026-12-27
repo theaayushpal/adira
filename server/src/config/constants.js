@@ -102,6 +102,9 @@ export const LIMITS = {
   START_CORRECTION_DAYS_MAX: 30, // how far a logged start date can be moved
 };
 
+/** A 24-hour time of day, like "09:05" */
+export const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export const PAGINATION = {
   DEFAULT_PAGE: 1,
   DEFAULT_LIMIT: 20,

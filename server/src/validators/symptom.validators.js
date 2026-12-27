@@ -1,5 +1,5 @@
 import { body, param, query } from 'express-validator';
-import { MOODS, LIMITS, PAGINATION } from '../config/constants.js';
+import { MOODS, LIMITS, PAGINATION, TIME_OF_DAY } from '../config/constants.js';
 
 /**
  * symptom.validators.js
@@ -32,6 +32,13 @@ const booleanField = (fieldPath, label) =>
     .isBoolean()
     .withMessage(`${label} must be a boolean`)
     .toBoolean();
+
+// ── The user's own time of day ───────────────────────────────────
+const timeRule = body('time')
+  .optional()
+  .isString()
+  .matches(TIME_OF_DAY)
+  .withMessage('Choose a time');
 
 // ── Reusable: :logId param ────────────────────────────────────────
 export const logIdRules = [
@@ -122,11 +129,12 @@ const symptomBodyRules = [
 ];
 
 // ── POST /symptoms ────────────────────────────────────────────────
-export const createLogRules = [...symptomBodyRules];
+export const createLogRules = [timeRule, ...symptomBodyRules];
 
 // ── PATCH /symptoms/:logId ────────────────────────────────────────
 export const updateLogRules = [
   ...logIdRules,
+  timeRule,
   ...symptomBodyRules,
 ];
 

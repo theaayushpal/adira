@@ -46,7 +46,11 @@ export function describeCycle(predictions, locale) {
       source,
     };
   }
-  const phase = PHASES[currentPhase];
+  // On the due day the cycle has reached its full length, so "day 29 of 28" would make no sense
+  const due = daysUntilNextPeriod === 0;
+  const phase = due
+    ? { name: 'Period due today', icon: 'calendar', text: 'This is an estimate. Your period can come earlier or later.' }
+    : PHASES[currentPhase];
   return {
     day: currentCycleDay,
     length: averageCycleLength,
@@ -55,6 +59,7 @@ export function describeCycle(predictions, locale) {
     title: phase?.name ?? 'Your cycle',
     text: phase?.text ?? '',
     late: false,
+    due,
     facts: [
       { icon: 'calendar', label: 'Next period', value: shortDates(locale).format(new Date(nextPeriodDate)), note: inDays(daysUntilNextPeriod) },
       {
@@ -83,9 +88,11 @@ export const dateRangeError = (date, min, max) => {
 };
 
 /** Where each part of the current cycle sits on a bar from 0 to 1, or null without a date to count from. */
-export function cycleTimeline(predictions, periodLength, locale) {
+export function cycleTimeline(predictions, locale) {
   if (!predictions?.nextPeriodDate) return null;
   const { nextPeriodDate, averageCycleLength: length, currentCycleDay, ovulationDate, fertileWindowStart, fertileWindowEnd } = predictions;
+  // A period that is still going can already be longer than usual
+  const periodLength = Math.max(predictions.averagePeriodLength, predictions.currentPhase === 'menstrual' ? currentCycleDay : 0);
   const start = addDays(dateOnly(nextPeriodDate), -length);
   const end = addDays(start, length - 1);
   const offset = (value) => (Date.parse(dateOnly(value)) - Date.parse(start)) / DAY;
@@ -96,7 +103,7 @@ export function cycleTimeline(predictions, periodLength, locale) {
     period: part(start, addDays(start, periodLength - 1)),
     fertile: part(fertileWindowStart, fertileWindowEnd),
     ovulation: part(ovulationDate, ovulationDate),
-    today: currentCycleDay <= length ? (currentCycleDay - 0.5) / length : null,
+    today: predictions.isLate ? null : Math.min(1, (currentCycleDay - 0.5) / length), // the due day sits at the very end
     description: `Cycle from ${text(start, end)}. Period ${text(start, addDays(start, periodLength - 1))}. `
       + `Fertile window ${text(fertileWindowStart, fertileWindowEnd)}. Ovulation around ${shortDate(ovulationDate, locale)}.`,
   };

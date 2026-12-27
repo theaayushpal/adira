@@ -6,6 +6,7 @@ import Sidebar from '../components/Sidebar.jsx';
 import SiteHeader from '../components/SiteHeader.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isAuthPath } from '../lib/authPaths.js';
+import { pageTitle } from '../lib/pageTitles.js';
 
 const AmbientCanvas = lazy(() => import('../components/AmbientCanvas.jsx'));
 
@@ -16,6 +17,8 @@ export default function AppLayout() {
   const home = pathname === '/';
   const { user } = useAuth();
   const member = !home && !focused && Boolean(user?.profile?.onboardingDone);
+
+  useEffect(() => { document.title = pageTitle(pathname); }, [pathname]);
 
   // A new page starts at the top; the back button keeps its place
   useEffect(() => {

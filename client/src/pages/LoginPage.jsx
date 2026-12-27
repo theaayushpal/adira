@@ -8,6 +8,7 @@ import SubmitButton from '../components/form/SubmitButton.jsx';
 import useFieldErrors from '../components/form/useFieldErrors.js';
 import GoogleSignIn from '../components/GoogleSignIn.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { returnPath } from '../lib/authPaths.js';
 import { emailError } from '../lib/signup.js';
 
 export default function LoginPage() {
@@ -38,8 +39,7 @@ export default function LoginPage() {
     setPending(true);
     try {
       await signIn({ email, password });
-      const destination = location.state?.from?.pathname || '/dashboard';
-      navigate(destination.startsWith('/') ? destination : '/dashboard', { replace: true });
+      navigate(returnPath(location.state), { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'Sign in failed. Please try again.');
     } finally {
@@ -50,8 +50,8 @@ export default function LoginPage() {
   if (user && status === 'authenticated' && !hasSubmitted) return <Navigate to="/dashboard" replace />;
 
   return (
-    <AuthPanel title="Welcome back to Adira"
-      footer={<>New to Adira? <Link to="/register" state={location.state}>Create an account</Link></>}>
+    <AuthPanel title="Welcome back to ADIRA"
+      footer={<>New to ADIRA? <Link to="/register" state={location.state}>Create an account</Link></>}>
       <FormMessage type="success">{sessionNotice}</FormMessage>
       <FormMessage>{error}</FormMessage>
       <GoogleSignIn />

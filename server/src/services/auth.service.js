@@ -214,3 +214,6 @@ export const findOrCreateGoogleUser = async ({ googleId, email, name, avatar, ve
   const token = generateToken(user);
   return { user: user.toSafeObject(), token };
 };
+
+/** Ends every session of a user: tokens signed with the old version are refused. */
+export const endSessions = (userId) => User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });

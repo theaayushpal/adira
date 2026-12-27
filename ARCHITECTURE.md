@@ -657,7 +657,7 @@ generateToken → JWT set in HttpOnly session cookie
 - `/api/v1/auth/me` restores the user. A missing/invalid/expired session returns 401.
 - `GET /api/v1/auth/csrf-token` provides a pre-auth token for register/login, or a token bound to the current session cookie when present.
 - Every state-changing API request requires the matching `X-CSRF-Token` header and `adira_csrf` cookie. CSRF failures return 403.
-- Logout clears the session and CSRF cookies. A copied stateless JWT remains valid until expiry; logout is not immediate server-side revocation.
+- Logout clears the session and CSRF cookies and raises the account's `tokenVersion`, so all its existing JWTs are refused.
 
 ### 4.5 Error Handling Strategy
 

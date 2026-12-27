@@ -11,6 +11,7 @@ import GoogleSignIn from '../components/GoogleSignIn.jsx';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { fieldErrors } from '../lib/formErrors.js';
+import { returnPath } from '../lib/authPaths.js';
 import { PASSWORD_RULES, validateSignup } from '../lib/signup.js';
 
 function PasswordRules({ password }) {
@@ -60,8 +61,7 @@ export default function RegisterPage() {
     setPending(true);
     try {
       await signUp({ name, email, password });
-      const destination = location.state?.from?.pathname || '/dashboard';
-      navigate(destination.startsWith('/') ? destination : '/dashboard', { replace: true });
+      navigate(returnPath(location.state), { replace: true });
     } catch (requestError) {
       const details = fieldErrors(requestError);
       setErrors(details);
@@ -75,7 +75,7 @@ export default function RegisterPage() {
   if (user && status === 'authenticated' && !hasSubmitted) return <Navigate to="/dashboard" replace />;
 
   return (
-    <AuthPanel title="Create your Adira account"
+    <AuthPanel title="Create your ADIRA account"
       footer={<>Already have an account? <Link to="/login" state={location.state}>Log in</Link></>}>
       <FormMessage>{error}</FormMessage>
       <GoogleSignIn />

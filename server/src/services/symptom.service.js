@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import SymptomLog from '../models/SymptomLog.js';
 import CycleLog from '../models/CycleLog.js';
 import ApiError from '../utils/ApiError.js';
-import { todayUTC, toMidnightUTC } from '../utils/dateHelpers.js';
+import { toMidnightUTC } from '../utils/dateHelpers.js';
 import { PAGINATION } from '../config/constants.js';
 
 /**
@@ -11,14 +11,12 @@ import { PAGINATION } from '../config/constants.js';
  * No req/res — pure data in, data out.
  *
  * Functions:
- *  - getTodayLog       → fetch today's log or return null
- *  - createLog         → create today's symptom log (one per day enforced)
+ *  - createLog         → add a symptom log for today
  *  - updateLog         → partial update an existing log (PATCH semantics)
  *  - deleteLog         → hard delete a log with ownership check
  *  - getHistory        → paginated history with date + cycle filters
  *
  * Design decisions:
- *  - One log per user per day enforced via DB unique index + service check
  *  - cycleLogId is auto-linked if an active cycle exists on log date
  *  - All fields are optional — partial saves always valid
  *  - Updates use $set with dot notation — never overwrites unrelated fields
@@ -65,6 +63,11 @@ const findActiveCycleId = async (userId, date) => {
   return cycle ? cycle._id : null;
 };
 
+/** A log can't be for a time that hasn't happened yet. */
+const assertNotLater = (date, time, now) => {
+  if (+date === +now.today && time > now.time) throw new ApiError(400, 'This time hasn’t happened yet today');
+};
+
 /**
  * buildUpdatePayload
  * Converts a flat request body into dot-notation $set fields.
@@ -76,7 +79,9 @@ const findActiveCycleId = async (userId, date) => {
  */
 const buildUpdatePayload = (body) => {
   const set = {};
-  const { physical, emotional, lifestyle } = body;
+  const { time, physical, emotional, lifestyle } = body;
+
+  if (time !== undefined) set.time = time;
 
   if (physical) {
     const p = physical;
@@ -116,50 +121,27 @@ const buildUpdatePayload = (body) => {
 // ─────────────────────────────────────────────────────────────────
 
 /**
- * getTodayLog
- * Returns today's symptom log for the user, or null if none exists.
- * Used to pre-fill the log form on the frontend.
- *
- * @param {string} userId
- * @param {Date} today - the user's local date
- * @returns {object|null}
- */
-export const getTodayLog = async (userId, today = todayUTC()) => {
-  const log = await SymptomLog.findOne({
-    userId,
-    date: today,
-  }).lean();
-
-  return log || null;
-};
-
-/**
  * createLog
- * Creates today's symptom log.
- * Enforces one log per user per day.
+ * Creates a symptom log for today. A day can have several logs.
  * Auto-links to active cycle if one exists.
  *
  * @param {string} userId
- * @param {object} body - { physical, emotional, lifestyle }
- * @param {Date} today - the user's local date
+ * @param {object} body - { time, physical, emotional, lifestyle }; time defaults to now
+ * @param {{ today: Date, time: string }} now - the user's local date and time
  * @returns {object} created log document
  */
-export const createLog = async (userId, body, today = todayUTC()) => {
-  // Enforce one log per day
-  const existing = await SymptomLog.findOne({ userId, date: today });
-  if (existing) {
-    throw new ApiError(409, 'A symptom log already exists for today. Use PATCH to update it.');
-  }
+export const createLog = async (userId, body, now) => {
+  const { today } = now;
+  const { time = now.time, physical, emotional, lifestyle } = body;
+  assertNotLater(today, time, now);
 
   // Auto-link to active cycle if one exists
   const cycleLogId = await findActiveCycleId(userId, today);
 
-  // Build the dot-notation update as a flat object for create
-  const { physical, emotional, lifestyle } = body;
-
   const log = await SymptomLog.create({
     userId,
     date:      today,
+    time,
     cycleLogId,
     physical:  { ...physical, customSymptoms: physical?.customSymptoms ?? [] },
     emotional: emotional || {},
@@ -177,10 +159,11 @@ export const createLog = async (userId, body, today = todayUTC()) => {
  *
  * @param {string} userId
  * @param {string} logId
- * @param {object} body - { physical, emotional, lifestyle }
+ * @param {object} body - { time, physical, emotional, lifestyle }
+ * @param {{ today: Date, time: string }} now - the user's local date and time
  * @returns {object} updated log document
  */
-export const updateLog = async (userId, logId, body) => {
+export const updateLog = async (userId, logId, body, now) => {
   validateObjectId(logId, 'log ID');
 
   const log = await SymptomLog.findById(logId);
@@ -193,6 +176,7 @@ export const updateLog = async (userId, logId, body) => {
     throw new ApiError(403, 'You do not have permission to update this log');
   }
 
+  if (body.time) assertNotLater(log.date, body.time, now);
   const setPayload = buildUpdatePayload(body);
 
   // Nothing provided — return log unchanged
@@ -283,7 +267,7 @@ export const getHistory = async (userId, filters = {}) => {
   // ── Execute query + count in parallel ───────────────────────────
   const [items, totalItems] = await Promise.all([
     SymptomLog.find(query)
-      .sort({ date: -1 })
+      .sort({ date: -1, time: -1, _id: -1 })
       .skip(skip)
       .limit(safeLimit)
       .lean(),

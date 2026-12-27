@@ -19,7 +19,7 @@ function CycleRing({ cycle }) {
         <circle cx="60" cy="60" r="54" />
         <circle className="cycle-ring-on" cx="60" cy="60" r="54" pathLength="1" strokeDasharray={`${cycle.progress} 1`} />
       </svg>
-      <p><span>Cycle day</span> <strong>{cycle.day}</strong> {!cycle.late && <span>of {days(cycle.length)}</span>}</p>
+      <p><span>Cycle day</span> <strong>{cycle.day}</strong> {!cycle.late && !cycle.due && <span>of {days(cycle.length)}</span>}</p>
     </div>
   );
 }
@@ -137,7 +137,7 @@ export default function DashboardPage() {
   const cycles = useRecentCycles();
   const { cycleLength, periodLength } = user.profile;
   const cycle = describeCycle(predictions);
-  const timeline = cycleTimeline(predictions, periodLength);
+  const timeline = cycleTimeline(predictions);
 
   return (
     <div className="dash">
@@ -179,15 +179,15 @@ export default function DashboardPage() {
 
       <div className="dash-row">
         {timeline && <CycleOverview timeline={timeline} source={cycle.source} />}
-        <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={periodLength} cycles={cycles} />
+        <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={predictions?.averagePeriodLength ?? periodLength} cycles={cycles} />
       </div>
 
       <div className="dash-row dash-row-even">
         <PromoCard icon="book" title="ADIRA Learn" to="/learn" action="Explore Learn" art={<Books />}>
-          Expert-backed articles, guides and resources for your menstrual health.
+          Simple articles about periods, symptoms and your body. The first ones are coming soon.
         </PromoCard>
-        <PromoCard icon="sparkle" title="Ask ADIRA" badge={<AiBadge />} to="/ask" action="Ask Now" art={<ChatArt />}>
-          Have a question? Get reliable, easy-to-understand answers with our AI assistant.
+        <PromoCard icon="sparkle" title="Ask ADIRA" badge={<AiBadge />} to="/ask" action="See the plan" art={<ChatArt />}>
+          An AI assistant for simple questions about your cycle. It isn’t ready yet.
         </PromoCard>
       </div>
     </div>

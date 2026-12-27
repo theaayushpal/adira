@@ -21,6 +21,12 @@ test('a normal cycle shows the phase, next period and where the estimate comes f
   assert.match(describeCycle({ ...predictions, basedOnCycles: 2 }).source, /logged/);
 });
 
+test('the day a period is due is not counted past the cycle length', () => {
+  const cycle = describeCycle({ ...predictions, daysUntilNextPeriod: 0, currentCycleDay: 29 }, 'en-GB');
+  assert.deepEqual([cycle.title, cycle.due, cycle.facts.length], ['Period due today', true, 2]);
+  assert.equal(describeCycle(predictions).due, false);
+});
+
 test('a late period is worded gently and shows no outdated dates', () => {
   const cycle = describeCycle({ ...predictions, isLate: true, daysLate: 1, currentPhase: null, currentCycleDay: 30 }, 'en-GB');
   assert.equal(cycle.late, true);

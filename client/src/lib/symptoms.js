@@ -26,7 +26,7 @@ export const tickedSymptoms = (log) => SYMPTOMS.map(({ value }) => value).filter
 const numberOrNull = (value) => (String(value ?? '').trim() === '' ? null : Number(value));
 
 /** Turns the form into the API's shape. Anything left empty is sent as null, which also clears an old answer. */
-export function readSymptoms(form, isNew) {
+export function readSymptoms(form) {
   const number = (path) => numberOrNull(form.get(path));
   const ticked = (path) => (form.has(path) ? true : null);
   const text = (path) => String(form.get(path) ?? '').trim() || null;
@@ -51,11 +51,11 @@ export function readSymptoms(form, isNew) {
     errors['lifestyle.waterIntake'] = `Enter a whole number from 0 to ${WATER_MAX}.`;
   }
   const isEmpty = Object.values(data).every((group) => Object.values(group).every((value) => value === null));
-  if (isNew && isEmpty) errors['emotional.mood'] = 'Choose at least one thing to save.';
+  if (isEmpty) errors.symptoms = 'Choose at least one thing to save.';
   return { data, errors };
 }
 
-/** One line about a day, for the history list. */
+/** One line about an entry, for the history list. */
 export function describeLog(log) {
   const parts = [];
   const add = (path, format) => {
@@ -73,17 +73,21 @@ export function describeLog(log) {
   return parts.join(' · ') || 'Nothing recorded';
 }
 
-/** The four dashboard tiles, from today's log or null. */
-export function wellbeing(log) {
-  const show = (path, format) => {
-    const value = logValue(log, path);
-    return value === null ? 'Not logged' : format(value);
-  };
-  const outOfFive = (level) => (level === 0 ? 'None' : `${level} of 5`);
-  return [
-    { key: 'sleep', icon: 'moon', label: 'Sleep', value: show('lifestyle.sleep', (hours) => `${hours} h`) },
-    { key: 'energy', icon: 'bolt', label: 'Energy', value: show('emotional.energyLevel', outOfFive) },
-    { key: 'mood', icon: 'smile', label: 'Mood', value: show('emotional.mood', capital) },
-    { key: 'cramps', icon: 'pulse', label: 'Cramps', value: show('physical.cramps', outOfFive) },
-  ];
-}
+/** The user's time of day as "HH:MM". */
+export const localTime = (now = new Date()) =>
+  [now.getHours(), now.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':');
+
+/** An entry's time. Entries from before times could be chosen use the moment they were first saved. */
+export const logTime = (log) => log.time ?? localTime(new Date(log.createdAt));
+
+export const formatTime = (time, locale) =>
+  new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'UTC' }).format(new Date(`2000-01-01T${time}:00Z`));
+
+/** "Sunday, 27 December 2026" from YYYY-MM-DD. */
+export const longDate = (isoDate, locale) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+
+export const timeError = (time, isToday, now = new Date()) => {
+  if (!time) return 'Choose a time.';
+  return isToday && time > localTime(now) ? 'This time hasn’t happened yet today.' : null;
+};

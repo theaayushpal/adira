@@ -5,7 +5,7 @@ import AuthPanel from '../components/AuthPanel.jsx';
 export default function ForgotPasswordPage() {
   return (
     <AuthPanel title="Forgot your password?" showTabs={false}
-      footer={<>New to Adira? <Link to="/register">Create an account</Link></>}>
+      footer={<>New to ADIRA? <Link to="/register">Create an account</Link></>}>
       <p className="auth-card-text">Resetting your password by email isn’t available yet. For now, try these:</p>
       <ul className="auth-tips">
         <li>Check whether your browser or password manager has saved it.</li>

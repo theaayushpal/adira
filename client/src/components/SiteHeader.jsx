@@ -20,7 +20,7 @@ const visitorLinks = [
 ];
 const memberLinks = [
   { to: '/dashboard', label: 'Dashboard' },
-  { to: '/profile', label: 'Profile' },
+  { to: '/profile', label: 'Settings' },
 ];
 /** On small screens the sidebar is hidden, so its other pages join the header menu. */
 const smallScreenLinks = [...mainLinks, ...supportLinks].filter(({ to }) => !memberLinks.some((link) => link.to === to));
@@ -73,7 +73,7 @@ export default function SiteHeader() {
   return (
     <header className="site-header">
       <nav aria-label="Main navigation" ref={navRef}>
-        <Link to="/" className="logo" aria-label="Adira home">
+        <Link to="/" className="logo" aria-label="ADIRA home">
           <Logo />
         </Link>
         {links.length > 0 && (
@@ -101,7 +101,7 @@ export default function SiteHeader() {
             {isMember && <Bell preferences={user.preferences} />}
             <Popover className="account-menu" label="Your account" trigger={<Avatar user={user} />}>
               <p><strong>{user.name}</strong><span>{user.email}</span></p>
-              {isMember && <Link to="/profile">Your profile</Link>}
+              {isMember && <Link to="/profile">Settings</Link>}
               <button type="button" onClick={handleSignOut} disabled={pending}>{pending ? 'Signing out…' : 'Sign out'}</button>
             </Popover>
           </div>

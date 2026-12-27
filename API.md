@@ -69,7 +69,6 @@
 | PATCH | `/cycles/:cycleId/flow/:date` | Edit a flow entry | Yes |
 | GET | `/cycles/predictions` | Get next period prediction | Yes |
 | GET | `/symptoms` | Get symptom logs (paginated) | Yes |
-| GET | `/symptoms/today` | Get today's log | Yes |
 | POST | `/symptoms` | Create today's symptom log | Yes |
 | PATCH | `/symptoms/:logId` | Update a symptom log | Yes |
 | GET | `/posts` | Get community post feed | Yes |
@@ -515,7 +514,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ### `POST /auth/logout`
 
-**Purpose:** Sign out the current user by clearing the HttpOnly session cookie and CSRF cookie.
+**Purpose:** Sign out the current user on every device: clears the cookies and ends all sessions of the account.
 
 | Attribute | Value |
 |-----------|-------|
@@ -535,7 +534,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 }
 ```
 
-**Notes:** The endpoint requires authentication and a valid CSRF token. It clears the browser cookies; a stateless JWT already copied elsewhere remains valid until expiry. This is not immediate server-side token revocation.
+**Notes:** The endpoint requires authentication and a valid CSRF token. Session tokens issued before sign-out are refused immediately, also when copied.
 
 ---
 
@@ -1053,6 +1052,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
       "currentPhase": "follicular",
       "currentCycleDay": 14,
       "averageCycleLength": 28,
+      "averagePeriodLength": 5,
       "basedOnCycles": 3,
       "confidence": "high"
     }
@@ -1064,7 +1064,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 |-------|-------|
 | `confidence` | `"high"` (3+ cycles logged), `"medium"` (2 cycles), `"low"` (1 cycle), `"none"` (no cycles) |
 | `basedOnCycles` | Number of completed cycles considered (up to 6) |
-| `currentPhase` | `null` once the period is late, because the phase is no longer known |
+| `currentPhase` | `menstrual` while a logged period is still going. `null` once the period is late, because the phase is no longer known |
+| `averageCycleLength`, `averagePeriodLength` | From the last 6 finished periods, or the profile when there are none |
 | `isLate`, `daysLate` | Set when the predicted date has passed without a new cycle |
 | Starting point | The latest logged period, or `lastPeriodDate` from onboarding when nothing newer is logged |
 
@@ -1245,73 +1246,9 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ---
 
-### `GET /symptoms/today`
-
-**Purpose:** Get the symptom log for today. Used to pre-fill the log form if already started.
-
-| Attribute | Value |
-|-----------|-------|
-| Method | GET |
-| Route | `/api/v1/symptoms/today` |
-| Auth Required | Yes |
-
-**Success Response — `200 OK` (log exists)**
-
-```json
-{
-  "success": true,
-  "message": "Today's log retrieved",
-  "data": {
-    "log": {
-      "_id": "64f1a2b3c4d5e6f7a8b9c0d4",
-      "date": "2026-07-04T00:00:00.000Z",
-      "cycleLogId": "64f1a2b3c4d5e6f7a8b9c0d2",
-      "physical": {
-        "cramps": 3,
-        "bloating": true,
-        "headache": false,
-        "backPain": true,
-        "breastTenderness": false,
-        "nausea": false,
-        "fatigue": 4,
-        "acne": false,
-        "customSymptoms": ["lower back tension"]
-      },
-      "emotional": {
-        "mood": "irritable",
-        "energyLevel": 2,
-        "libido": 1,
-        "notes": "Feeling drained today"
-      },
-      "lifestyle": {
-        "sleep": 7,
-        "exercise": false,
-        "exerciseType": null,
-        "waterIntake": 5,
-        "diet": "Light meals, avoided caffeine"
-      },
-      "createdAt": "2026-07-04T08:30:00.000Z",
-      "updatedAt": "2026-07-04T14:00:00.000Z"
-    }
-  }
-}
-```
-
-**Success Response — `200 OK` (no log yet today)**
-
-```json
-{
-  "success": true,
-  "message": "No log for today yet",
-  "data": { "log": null }
-}
-```
-
----
-
 ### `POST /symptoms`
 
-**Purpose:** Create today's symptom log. Only one log per user per day.
+**Purpose:** Add a symptom log for today. A day can have several logs, each with its own time.
 
 | Attribute | Value |
 |-----------|-------|
@@ -1323,6 +1260,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 ```json
 {
+  "time": "18:40",
   "physical": {
     "cramps": 3,
     "bloating": true,
@@ -1356,6 +1294,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 
 | Field | Rule |
 |-------|------|
+| `time` | The user's own time, `HH:MM` (24-hour), not later than now. Defaults to now. Logs saved before times existed have `null` |
 | `physical.cramps` | Integer 0–5 |
 | `physical.fatigue` | Integer 0–5 |
 | `physical.customSymptoms` | Array of strings, max 10 items, each max 50 chars |
@@ -1386,14 +1325,13 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | Status | Message | When |
 |--------|---------|------|
 | `400` | Validation failed | Invalid field values |
-| `409` | Log already exists for today | One log per day enforced |
 | `401` | Unauthorised | — |
 
 ---
 
 ### `PATCH /symptoms/:logId`
 
-**Purpose:** Update an existing symptom log. Allowed any time on the day it was created.
+**Purpose:** Update an existing symptom log. `time` can be changed; the day stays the same.
 
 | Attribute | Value |
 |-----------|-------|
@@ -1449,7 +1387,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | Parameter | Type | Default | Notes |
 |-----------|------|---------|-------|
 | `page` | Number | `1` | — |
-| `limit` | Number | `30` | Last 30 days by default |
+| `limit` | Number | `30` | Logs per page, newest first. A day can have several |
 | `startDate` | Date | — | Filter from this date |
 | `endDate` | Date | — | Filter to this date |
 | `cycleLogId` | ObjectId | — | Filter by cycle |

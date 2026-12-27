@@ -1,17 +1,16 @@
 import mongoose from 'mongoose';
-import { MOODS, LIMITS } from '../config/constants.js';
+import { MOODS, LIMITS, TIME_OF_DAY } from '../config/constants.js';
 
 /**
  * SymptomLog Model
- * One document per user per day.
- * Intentionally separate from CycleLog — symptoms are logged daily
+ * One document per entry; a user can add several a day.
+ * Intentionally separate from CycleLog — symptoms are logged
  * regardless of whether a period is active.
  *
  * Key design decisions (from DATABASE.md):
  *  - cycleLogId is nullable — symptoms exist outside period days too
  *  - All sub-fields are optional — partial logs are valid
- *  - One log per user per day enforced via compound unique index
- *  - date is stored at midnight UTC for consistent day comparisons
+ *  - date is the user's calendar day at midnight UTC; time is their "HH:MM"
  */
 
 // ── Physical symptoms sub-schema ──────────────────────────────────
@@ -124,10 +123,17 @@ const symptomLogSchema = new mongoose.Schema(
       default: null,
     },
 
-    // Stored at midnight UTC — one log per user per day
+    // The user's calendar date, stored at midnight UTC. A day can have several logs.
     date: {
       type:     Date,
       required: true,
+    },
+
+    // The user's own time of day, "HH:MM". Logs from before times existed have none.
+    time: {
+      type:    String,
+      match:   [TIME_OF_DAY, 'Time must be HH:MM'],
+      default: null,
     },
 
     physical:  { type: physicalSchema,  default: () => ({}) },
@@ -140,8 +146,8 @@ const symptomLogSchema = new mongoose.Schema(
 );
 
 // ── Indexes (from DATABASE.md index strategy) ─────────────────────
-// Compound unique — one log per user per day
-symptomLogSchema.index({ userId: 1, date: 1 }, { unique: true });
+// A user's logs, newest first
+symptomLogSchema.index({ userId: 1, date: -1, time: -1 });
 
 // For filtering by cycle
 symptomLogSchema.index({ cycleLogId: 1 });

@@ -4,6 +4,7 @@ import {
   registerUser,
   loginUser,
   findOrCreateGoogleUser,
+  endSessions,
 } from '../services/auth.service.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import ApiError from '../utils/ApiError.js';
@@ -154,12 +155,11 @@ export const googleCallback = [
 /**
  * logout
  * POST /api/v1/auth/logout
- * Stateless in V1 — JWT has no server-side state to invalidate.
- * Returns success to signal the frontend to clear its stored token.
- * Route exists as a clean contract so V2 refresh token invalidation
- * can be added here without any frontend changes.
+ * Clears the cookies and ends every session of this account, so a copied
+ * session cookie stops working too. Other devices have to sign in again.
  */
 export const logout = asyncHandler(async (req, res) => {
+  await endSessions(req.user._id);
   clearAuthCookie(res);
   res.clearCookie(CSRF_COOKIE_NAME, cookieOptions({ httpOnly: false }));
   return ApiResponse.send(res, 200, 'Logged out successfully', {});

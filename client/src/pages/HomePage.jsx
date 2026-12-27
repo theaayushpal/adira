@@ -5,8 +5,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 const features = [
   { id: 'period-tracking', title: 'Period tracking', description: 'Predicted period, ovulation and fertile window.', icon: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></> },
   { id: 'daily-logs', title: 'Daily logs', description: 'Symptoms, mood, sleep, water and exercise.', icon: <path d="M3 12h4l3-8 4 16 3-8h4"/> },
-  { id: 'learn', title: 'Learn', description: 'Articles and Myths vs Reality.', icon: <><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></> },
-  { id: 'community', title: 'Community', description: 'Share openly or post anonymously.', icon: <path d="M21 11a8 8 0 0 1-11.6 7.1L4 20l1.9-5.4A8 8 0 1 1 21 11Z"/> },
+  { id: 'learn', title: 'Learn', description: 'Articles and Myths vs Reality. Coming soon.', icon: <><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></> },
+  { id: 'community', title: 'Community', description: 'Share openly or post anonymously. Coming soon.', icon: <path d="M21 11a8 8 0 0 1-11.6 7.1L4 20l1.9-5.4A8 8 0 1 1 21 11Z"/> },
 ];
 
 function FeatureCard({ feature }) {
@@ -26,7 +26,7 @@ export default function HomePage() {
     <section className="hero">
       <div className="hero-left">
         <h1>Understand your cycle and wellbeing</h1>
-        <p className="hero-desc">Track your period, mood and symptoms, learn about menstrual health, and talk with others in a private, judgment-free community.</p>
+        <p className="hero-desc">Track your period, mood and symptoms, and see your own patterns. Articles and a private, judgment-free community are coming soon.</p>
         <div className="cta-row"><Link className="btn-primary" to={user ? '/dashboard' : '/register'}>{user ? 'Your ADIRA space' : 'Sign up'}</Link></div>
         <div className="trust-grid" aria-label="ADIRA features">
           {features.map((feature) => <FeatureCard key={feature.id} feature={feature} />)}

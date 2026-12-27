@@ -201,11 +201,38 @@ test('phase matches the ovulation dates for every day of a cycle', async () => {
   };
   const { getPredictions } = await import('../../src/services/period.service.js');
   const client = await newUser();
-  await addCycle(client, 0, null);
+  await addCycle(client, 0, 4);
   for (let offset = 0; offset < 28; offset += 1) {
     const p = await getPredictions(client.userId, { today: new Date(isoDay(offset)) });
     assert.equal(p.currentPhase, expected(offset), `day offset ${offset}`);
   }
+});
+
+test('a period that is still going, or ended early, decides the phase', async () => {
+  const { getPredictions } = await import('../../src/services/period.service.js');
+  const phase = async (client, offset) => (await getPredictions(client.userId, { today: new Date(isoDay(offset)) })).currentPhase;
+  const long = await newUser();
+  await addCycle(long, 0, null);
+  assert.deepEqual([await phase(long, 7), await phase(long, 10), await phase(long, 11)], ['menstrual', 'menstrual', 'follicular']);
+  const short = await newUser();
+  await addCycle(short, 0, 2);
+  assert.deepEqual([await phase(short, 2), await phase(short, 3)], ['menstrual', 'follicular']);
+});
+
+test('the period length is averaged from logged periods, like the cycle length', async () => {
+  const client = await newUser();
+  assert.equal((await predictions(client)).averagePeriodLength, 5);
+  for (const [start, end] of [[-60, -53], [-30, -23]]) await client.post('/cycles', { startDate: isoDay(start), endDate: isoDay(end) });
+  assert.equal((await predictions(client)).averagePeriodLength, 8);
+});
+
+test('the same period saved several times at once is stored once', async () => {
+  const client = await newUser();
+  const save = () => client.post('/cycles', { startDate: isoDay(-20), endDate: isoDay(-16) });
+  const statuses = (await Promise.all([save(), save(), save(), save()])).map(({ status }) => status).sort();
+  assert.deepEqual(statuses, [201, 409, 409, 409]);
+  assert.equal((await client.get('/cycles')).body.data.items.length, 1);
+  assert.equal((await client.post('/cycles')).status, 201); // a refused save doesn't block later ones
 });
 
 test('short cycles with long periods never produce backwards phases', async () => {
@@ -279,7 +306,7 @@ test('deleting a period updates the estimate and keeps the symptom log', async (
   assert.equal((await client.delete(`/cycles/${wrong._id}`)).status, 200);
   assert.equal((await client.get(`/cycles/${wrong._id}`)).status, 404);
   assert.equal((await predictions(client)).currentCycleDay, 31);
-  const { log } = (await client.get('/symptoms/today')).body.data;
+  const [log] = (await client.get('/symptoms')).body.data.items;
   assert.deepEqual([log.emotional.mood, log.cycleLogId], ['calm', null]);
 
   const [first] = (await client.get('/cycles')).body.data.items;
@@ -310,7 +337,6 @@ test('symptom values can be saved, changed and cleared', async () => {
   });
   assert.equal(created.status, 201);
   const id = created.body.data.log._id;
-  assert.equal((await client.post('/symptoms', {})).status, 409);
   const cleared = await client.patch(`/symptoms/${id}`, {
     physical: { cramps: null, headache: null, customSymptoms: null }, emotional: { mood: null }, lifestyle: { sleep: null },
   });
@@ -322,6 +348,45 @@ test('symptom values can be saved, changed and cleared', async () => {
   );
   assert.equal((await client.patch(`/symptoms/${id}`, { physical: { cramps: 9 } })).status, 400);
   assert.equal((await client.delete(`/symptoms/${id}`)).status, 200);
+});
+
+test('a day can hold several logs, newest first, each with its time', async () => {
+  const client = await newUser({ timeZone: 'Pacific/Kiritimati' });
+  const clock = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Pacific/Kiritimati', hour: '2-digit', minute: '2-digit' }).format(new Date());
+  const before = clock();
+  const now = (await client.post('/symptoms', { physical: { headache: true } })).body.data.log;
+  assert.ok([before, clock()].includes(now.time), now.time);
+  const early = (await client.post('/symptoms', { time: '00:00', physical: { cramps: 2 } })).body.data.log;
+  assert.equal(early.date, now.date);
+  const { items, pagination } = (await client.get('/symptoms')).body.data;
+  assert.equal(pagination.totalItems, 2);
+  if (now.time !== '00:00') assert.deepEqual(items.map(({ time }) => time), [now.time, '00:00']);
+
+  for (const time of ['24:00', '9:00', '', null, 900]) {
+    assert.equal((await client.post('/symptoms', { time })).status, 400, `time ${time}`);
+  }
+  if (now.time < '23:55') {
+    assert.equal((await client.post('/symptoms', { time: '23:59' })).status, 400);
+    assert.equal((await client.patch(`/symptoms/${early._id}`, { time: '23:59' })).status, 400);
+  }
+  const { default: SymptomLog } = await import('../../src/models/SymptomLog.js');
+  const old = await SymptomLog.create({ userId: client.userId, date: isoDay(-3), physical: { nausea: true } });
+  const changed = await client.patch(`/symptoms/${old._id}`, { time: '23:59' }); // any time is fine on a past day
+  assert.deepEqual([changed.status, changed.body.data.log.time, changed.body.data.log.physical.nausea], [200, '23:59', true]);
+});
+
+test('the old one-log-per-day rule can be removed without losing logs', async () => {
+  const { default: SymptomLog } = await import('../../src/models/SymptomLog.js');
+  const { removeOneLogPerDayRule } = await import('../../scripts/allow-several-logs.js');
+  await SymptomLog.collection.deleteMany({}); // other tests added several logs a day
+  await SymptomLog.collection.createIndex({ userId: 1, date: 1 }, { unique: true });
+  const client = await newUser();
+  assert.equal((await client.post('/symptoms', {})).status, 201);
+  assert.equal((await client.post('/symptoms', {})).status, 409);
+  assert.match(await removeOneLogPerDayRule(false), /still there/);
+  assert.match(await removeOneLogPerDayRule(true), /1 before, 1 after/);
+  assert.equal((await client.post('/symptoms', {})).status, 201);
+  assert.match(await removeOneLogPerDayRule(true), /Nothing to do/);
 });
 
 test('a symptom log can be created with no body', async () => {
@@ -343,7 +408,6 @@ test("'today' follows the user's time zone", async () => {
     assert.equal(cycle.status, 201, JSON.stringify(cycle.body));
     assert.equal((await predictions(client)).currentCycleDay, 1);
     assert.equal(day((await client.post('/symptoms', {})).body.data.log.date), today);
-    assert.equal(day((await client.get('/symptoms/today')).body.data.log.date), today);
   }
 });
 

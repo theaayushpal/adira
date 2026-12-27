@@ -14,22 +14,26 @@ export const todayUTC = () => {
 };
 
 /**
- * Returns the current calendar date in an IANA time zone (e.g. "Asia/Kolkata"),
- * represented as midnight UTC like every other stored date.
- * Falls back to the UTC date when the zone is missing or unknown.
+ * Returns the current date and time in an IANA time zone (e.g. "Asia/Kolkata").
+ * `today` is midnight UTC like every other stored date, and `time` is "HH:MM".
+ * Falls back to UTC when the zone is missing or unknown.
  * @param {string} [timeZone]
+ * @returns {{ today: Date, time: string }}
  */
-export const todayIn = (timeZone) => {
-  if (!timeZone) return todayUTC();
+export const nowIn = (timeZone) => {
+  const now = new Date();
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone, calendar: 'gregory', numberingSystem: 'latn',
-      year: 'numeric', month: 'numeric', day: 'numeric',
-    }).formatToParts(new Date());
-    const get = (type) => Number(parts.find((part) => part.type === type).value);
-    return new Date(Date.UTC(get('year'), get('month') - 1, get('day')));
+      timeZone: timeZone || 'UTC', calendar: 'gregory', numberingSystem: 'latn', hourCycle: 'h23',
+      year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    }).formatToParts(now);
+    const get = (type) => parts.find((part) => part.type === type).value;
+    return {
+      today: new Date(Date.UTC(Number(get('year')), Number(get('month')) - 1, Number(get('day')))),
+      time: `${get('hour')}:${get('minute')}`,
+    };
   } catch {
-    return todayUTC();
+    return { today: todayUTC(), time: now.toISOString().slice(11, 16) };
   }
 };
 

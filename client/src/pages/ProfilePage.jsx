@@ -148,8 +148,8 @@ export default function ProfilePage() {
   return (
     <div className="member-page">
       <header className="page-intro">
-        <h1>Your profile</h1>
-        <p>Manage your personal details and cycle information.</p>
+        <h1>Settings</h1>
+        <p>Your details, cycle information and reminders.</p>
       </header>
 
       <section aria-label="Your details">

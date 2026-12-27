@@ -387,7 +387,7 @@ Most period tracking apps today fall into one of two failure modes: they are eit
 - [ ] Log physical symptoms: cramps (0–5), bloating, headache, back pain, breast tenderness, nausea, fatigue (0–5), acne
 - [ ] Log emotional state: mood (from predefined list), energy level (0–5), notes
 - [ ] Log lifestyle: sleep hours, exercise (yes/no + type), water intake (glasses)
-- [ ] One log per day per user — editing allowed until midnight
+- [ ] Several logs a day, each with its own time — every log can be edited or deleted
 - [ ] Quick-log from dashboard — no need to navigate deep into the app
 - [ ] Auto-link to active `cycle_logs` document if period is ongoing
 

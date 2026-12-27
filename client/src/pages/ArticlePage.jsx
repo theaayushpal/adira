@@ -62,6 +62,7 @@ function Article({ slug }) {
     try {
       const { data } = await withSession(() => api.get(`/content/${encodeURIComponent(slug)}`, { signal }));
       setArticle(data.article);
+      document.title = `${data.article.title} · ADIRA`;
     } catch (requestError) {
       if (requestError.name !== 'AbortError') setError(requestError);
     }
