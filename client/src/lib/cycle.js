@@ -1,14 +1,16 @@
 import { CYCLE_LENGTH, PERIOD_LENGTH, formatDate, lastPeriodError, wholeNumberError } from './onboarding.js';
 
 const PHASES = {
-  menstrual: { name: 'Period', text: 'These are the days you usually bleed. Rest when you need to.' },
-  follicular: { name: 'Follicular phase', text: 'Your body is getting ready to release an egg.' },
-  ovulation: { name: 'Ovulation', text: 'An egg is likely to be released around now.' },
-  luteal: { name: 'Luteal phase', text: 'The days before your next period. Some people notice changes in mood or energy.' },
+  menstrual: { name: 'Period', icon: 'drop', text: 'These are the days you usually bleed. Rest when you need to.' },
+  follicular: { name: 'Follicular phase', icon: 'sprout', text: 'Your body is getting ready to release an egg.' },
+  ovulation: { name: 'Ovulation', icon: 'sun', text: 'An egg is likely to be released around now.' },
+  luteal: { name: 'Luteal phase', icon: 'moon', text: 'The days before your next period. Some people notice changes in mood or energy.' },
 };
 
 /** The calendar date in an API timestamp, which is always midnight UTC. */
 export const dateOnly = (value) => (value ? String(value).slice(0, 10) : '');
+
+const shortDates = (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' });
 
 export const days = (count) => `${count} ${count === 1 ? 'day' : 'days'}`;
 
@@ -24,7 +26,6 @@ export function describeCycle(predictions, locale) {
     currentCycleDay, averageCycleLength, isLate, daysLate, daysUntilNextPeriod, nextPeriodDate,
     fertileWindowStart, fertileWindowEnd, currentPhase, basedOnCycles,
   } = predictions;
-  const date = (value) => formatDate(dateOnly(value), locale);
   const source = basedOnCycles > 0
     ? 'Estimated from the periods you have logged.'
     : `Estimated from the details you entered and a ${averageCycleLength}-day cycle.`;
@@ -33,8 +34,9 @@ export function describeCycle(predictions, locale) {
     return {
       day: currentCycleDay,
       progress: 1,
+      icon: 'calendar',
       title: 'Later than estimated',
-      text: `We estimated your period for ${date(nextPeriodDate)}, ${days(daysLate)} ago. Estimates can be wrong, and cycles naturally vary.`,
+      text: `We estimated your period for ${formatDate(dateOnly(nextPeriodDate), locale)}, ${days(daysLate)} ago. Estimates can be wrong, and cycles naturally vary.`,
       late: true,
       facts: [],
       source,
@@ -44,12 +46,18 @@ export function describeCycle(predictions, locale) {
   return {
     day: currentCycleDay,
     progress: Math.min(1, currentCycleDay / averageCycleLength),
+    icon: phase?.icon ?? 'calendar',
     title: phase?.name ?? 'Your cycle',
     text: phase?.text ?? '',
     late: false,
     facts: [
-      { label: 'Next period', value: date(nextPeriodDate), note: inDays(daysUntilNextPeriod) },
-      { label: 'Fertile window this cycle', value: `${date(fertileWindowStart)} to ${date(fertileWindowEnd)}` },
+      { icon: 'calendar', label: 'Next period', value: shortDates(locale).format(new Date(nextPeriodDate)), note: inDays(daysUntilNextPeriod) },
+      {
+        icon: 'sprout',
+        label: 'Fertile window',
+        value: shortDates(locale).formatRange(new Date(fertileWindowStart), new Date(fertileWindowEnd)),
+        note: 'this cycle',
+      },
     ],
     source,
   };

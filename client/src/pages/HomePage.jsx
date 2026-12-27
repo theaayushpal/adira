@@ -13,7 +13,7 @@ function FeatureCard({ feature }) {
   return (
     <article className="trust-card" id={feature.id}>
       <span className="tc-icon" aria-hidden="true">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b83055" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{feature.icon}</svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{feature.icon}</svg>
       </span>
       <div><h2 className="tc-title">{feature.title}</h2><p className="tc-sub">{feature.description}</p></div>
     </article>

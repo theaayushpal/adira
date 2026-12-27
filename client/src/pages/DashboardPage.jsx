@@ -1,6 +1,10 @@
+import heroIllustration from '../assets/hero-illustration.jpg';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import SectionHeading from '../components/SectionHeading.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
+import Icon from '../components/Icon.jsx';
+import { Sprig } from '../components/Illustrations.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { describeCycle, reminderText } from '../lib/cycle.js';
@@ -23,7 +27,7 @@ function CycleCard({ cycle }) {
       <div className="cycle-now">
         <CycleRing day={cycle.day} progress={cycle.progress} />
         <div>
-          <h2>{cycle.title}</h2>
+          <h2 className="icon-title"><Icon name={cycle.icon} size={24} />{cycle.title}</h2>
           <p className="setup-text">{cycle.text}</p>
           {cycle.late && (
             <p className="setup-text">
@@ -34,13 +38,17 @@ function CycleCard({ cycle }) {
         </div>
       </div>
       {cycle.facts.length > 0 && (
-        <dl className="setup-summary">
-          {cycle.facts.map(({ label, value, note }) => (
-            <div key={label}><dt>{label}</dt><dd>{value}{note && <span>{note}</span>}</dd></div>
+        <dl className="fact-cards">
+          {cycle.facts.map(({ icon, label, value, note }) => (
+            <div key={label}>
+              <span className="icon-tile"><Icon name={icon} size={24} /></span>
+              <dt>{label}</dt>
+              <dd>{value}<span>{note}</span></dd>
+            </div>
           ))}
         </dl>
       )}
-      <p className="auth-field-help">{cycle.source}</p>
+      <p className="info-note"><Icon name="info" />{cycle.source}</p>
     </>
   );
 }
@@ -70,7 +78,17 @@ export default function DashboardPage() {
 
   return (
     <section className="member-page">
-      <h1>Welcome{user?.name ? `, ${user.name}` : ''}.</h1>
+      <header className="welcome">
+        <div className="page-intro">
+          <h1>Welcome back{user?.name && <>, <span>{user.name}.</span></>} <span aria-hidden="true">👋</span></h1>
+          <p>Track • Understand • Take care</p>
+        </div>
+        <div className="welcome-art" aria-hidden="true">
+          <Sprig />
+          <img src={heroIllustration} alt="" />
+          <Sprig className="sprig-flip" />
+        </div>
+      </header>
       <FormMessage type="info">{reminderText(predictions, user?.preferences)}</FormMessage>
       <div className="auth-card">
         {error ? (
@@ -82,8 +100,9 @@ export default function DashboardPage() {
           <p className="setup-text" role="status">Loading your cycle…</p>
         ) : cycle ? <CycleCard cycle={cycle} /> : (
           <>
-            <h2>When did your last period start?</h2>
-            <p className="setup-text">Add the date to see your cycle day and an estimate of your next period.</p>
+            <SectionHeading icon="calendar" title="When did your last period start?">
+              Add the date to see your cycle day and an estimate of your next period.
+            </SectionHeading>
             <Link className="btn-primary" to="/profile">Add the date</Link>
           </>
         )}

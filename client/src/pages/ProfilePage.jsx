@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import CheckboxField from '../components/form/CheckboxField.jsx';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import Avatar from '../components/Avatar.jsx';
+import Icon from '../components/Icon.jsx';
+import { CalendarArt } from '../components/Illustrations.jsx';
+import SectionHeading from '../components/SectionHeading.jsx';
 import Field from '../components/form/Field.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
+import NumberField from '../components/form/NumberField.jsx';
 import SubmitButton from '../components/form/SubmitButton.jsx';
+import ToggleField from '../components/form/ToggleField.jsx';
 import useFieldErrors from '../components/form/useFieldErrors.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { changedCycleDetails, cycleDetailErrors, dateOnly, days } from '../lib/cycle.js';
@@ -12,13 +17,15 @@ import { CYCLE_LENGTH, LAST_PERIOD_MAX_DAYS_AGO, PERIOD_LENGTH, localDate } from
 const REMINDER_DAYS = [1, 2, 3, 5, 7]; // REMINDER_DAYS_OPTIONS on the server
 
 /**
- * A card with its own Save button. `prepare` turns the form into
+ * A form with its own Save button. `prepare` turns the form into
  * { changes, errors }; only changes are sent, through `save`.
+ * With `onClose` the second button cancels; otherwise it resets the fields.
  */
-function ProfileForm({ title, prepare, save, children }) {
+function ProfileForm({ prepare, save, onClose, children }) {
   const { errors, setErrors, clearFieldError, formRef } = useFieldErrors();
   const [message, setMessage] = useState(null);
   const [pending, setPending] = useState(false);
+  const [version, setVersion] = useState(0); // a new version redraws the fields with the saved values
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -34,6 +41,7 @@ function ProfileForm({ title, prepare, save, children }) {
     try {
       await save(changes);
       setMessage({ type: 'success', text: 'Saved.' });
+      onClose?.(true);
     } catch (error) {
       const details = fieldErrors(error);
       setErrors(details);
@@ -48,31 +56,80 @@ function ProfileForm({ title, prepare, save, children }) {
     setMessage(null);
   }
 
+  function reset() {
+    setErrors({});
+    setMessage(null);
+    setVersion((current) => current + 1);
+  }
+
   return (
-    <div className="auth-card">
-      <h2>{title}</h2>
-      <form className="auth-form" ref={formRef} onSubmit={handleSubmit} onChange={handleChange} noValidate>
-        {children(errors)}
-        <FormMessage type={message?.type}>{message?.text}</FormMessage>
-        <SubmitButton pending={pending} pendingLabel="Saving…">Save</SubmitButton>
-      </form>
-    </div>
+    <form className="auth-form" ref={formRef} onSubmit={handleSubmit} onChange={handleChange} noValidate>
+      <Fragment key={version}>{children(errors)}</Fragment>
+      <FormMessage type={message?.type}>{message?.text}</FormMessage>
+      <div className="form-actions">
+        <SubmitButton pending={pending} pendingLabel="Saving…"><Icon name="check" size={18} />Save changes</SubmitButton>
+        <button className="btn-secondary" type="button" onClick={onClose ? () => onClose(false) : reset} disabled={pending}>
+          {onClose ? 'Cancel' : <><Icon name="repeat" size={18} />Reset</>}
+        </button>
+      </div>
+    </form>
   );
 }
 
-const memberSince = (createdAt) =>
-  new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(createdAt));
+const memberSince = (createdAt, month) =>
+  new Intl.DateTimeFormat(undefined, { month, year: 'numeric' }).format(new Date(createdAt));
 
-export default function ProfilePage() {
-  const { user, updateProfile, updatePreferences } = useAuth();
-  const { profile, preferences } = user;
+function Details({ user, updateProfile }) {
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const editButton = useRef(null);
+  const wasEditing = useRef(false);
 
-  function prepareName(form) {
+  useEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+
+  function prepare(form) {
     const name = String(form.get('name')).trim();
     if (name === user.name) return { changes: {} };
     if (name.length < 2 || name.length > 50) return { errors: { name: 'Enter a name between 2 and 50 characters.' } };
     return { changes: { name } };
   }
+
+  return (
+    <div className="auth-card">
+      <h2>Your details</h2>
+      {editing ? (
+        <ProfileForm prepare={prepare} save={updateProfile} onClose={(done) => { setSaved(done); setEditing(false); }}>
+          {(errors) => (
+            <Field id="profile-name" icon="user" label="Name" name="name" type="text" autoComplete="name" maxLength={50}
+              autoFocus defaultValue={user.name} error={errors.name} />
+          )}
+        </ProfileForm>
+      ) : saved && <FormMessage type="success">Saved.</FormMessage>}
+      <dl className="detail-list">
+        {!editing && (
+          <div>
+            <dt><Icon name="user" />Name</dt>
+            <dd>
+              {user.name}
+              <button className="icon-button" type="button" ref={editButton} aria-label="Edit name"
+                onClick={() => { setSaved(false); setEditing(true); }}><Icon name="pencil" /></button>
+            </dd>
+          </div>
+        )}
+        <div><dt><Icon name="mail" />Email</dt><dd>{user.email}<span className="icon-still"><Icon name="lock" /></span></dd></div>
+        <div><dt><Icon name="calendar" />Member since</dt><dd>{memberSince(user.createdAt, 'long')}</dd></div>
+      </dl>
+      <p className="field-help">Your email is how you sign in, so it can’t be changed here.</p>
+    </div>
+  );
+}
+
+export default function ProfilePage() {
+  const { user, updateProfile, updatePreferences } = useAuth();
+  const { profile, preferences } = user;
 
   function prepareCycle(form) {
     const changes = changedCycleDetails(Object.fromEntries(form), profile);
@@ -87,55 +144,69 @@ export default function ProfilePage() {
   }
 
   return (
-    <section className="member-page">
-      <h1>Your profile</h1>
+    <div className="member-page">
+      <header className="page-intro">
+        <h1>Your profile</h1>
+        <p>Manage your personal details and cycle information.</p>
+      </header>
 
-      <ProfileForm title="Your details" prepare={prepareName} save={updateProfile}>
-        {(errors) => (
-          <>
-            <Field id="profile-name" label="Name" name="name" type="text" autoComplete="name" maxLength={50}
-              defaultValue={user.name} error={errors.name} />
-            <dl className="setup-summary">
-              <div><dt>Email</dt><dd>{user.email}</dd></div>
-              <div><dt>Member since</dt><dd>{memberSince(user.createdAt)}</dd></div>
-            </dl>
-            <p className="auth-field-help">Your email is how you sign in, so it can’t be changed here.</p>
-          </>
-        )}
-      </ProfileForm>
+      <section aria-label="Your details">
+        <div className="profile-head">
+          <Avatar user={user} className="avatar-large" />
+          <div>
+            <p className="profile-name">{user.name}</p>
+            <p>Member since {memberSince(user.createdAt, 'short')}</p>
+          </div>
+        </div>
+        <Details user={user} updateProfile={updateProfile} />
+      </section>
 
-      <ProfileForm title="Cycle details" prepare={prepareCycle} save={updateProfile}>
-        {(errors) => (
-          <>
-            <Field id="profile-last-period" label="First day of your last period" name="lastPeriodDate" type="date"
-              min={localDate(-LAST_PERIOD_MAX_DAYS_AGO)} max={localDate()} defaultValue={dateOnly(profile.lastPeriodDate)}
-              error={errors.lastPeriodDate} help="Your best guess is fine." />
-            <Field id="profile-cycle-length" label="Cycle length (days)" name="cycleLength" type="number" inputMode="numeric"
-              min={CYCLE_LENGTH.min} max={CYCLE_LENGTH.max} defaultValue={profile.cycleLength} error={errors.cycleLength}
-              help="From the first day of one period to the day before the next." />
-            <Field id="profile-period-length" label="Period length (days)" name="periodLength" type="number" inputMode="numeric"
-              min={PERIOD_LENGTH.min} max={PERIOD_LENGTH.max} defaultValue={profile.periodLength} error={errors.periodLength}
-              help="How many days you usually bleed." />
-          </>
-        )}
-      </ProfileForm>
+      <section aria-label="Cycle details">
+        <SectionHeading icon="calendar" title="Cycle details">Your cycle details help us give better estimates.</SectionHeading>
+        <div className="auth-card split-card">
+          <ProfileForm prepare={prepareCycle} save={updateProfile}>
+            {(errors) => (
+              <>
+                <Field id="profile-last-period" label="First day of your last period" name="lastPeriodDate" type="date"
+                  min={localDate(-LAST_PERIOD_MAX_DAYS_AGO)} max={localDate()} defaultValue={dateOnly(profile.lastPeriodDate)}
+                  error={errors.lastPeriodDate} help="Your best guess is fine." />
+                <NumberField id="profile-cycle-length" label="Cycle length (days)" name="cycleLength"
+                  min={CYCLE_LENGTH.min} max={CYCLE_LENGTH.max} defaultValue={profile.cycleLength} error={errors.cycleLength}
+                  help="From the first day of one period to the day before the next." />
+                <NumberField id="profile-period-length" label="Period length (days)" name="periodLength"
+                  min={PERIOD_LENGTH.min} max={PERIOD_LENGTH.max} defaultValue={profile.periodLength} error={errors.periodLength}
+                  help="How many days you usually bleed." />
+              </>
+            )}
+          </ProfileForm>
+          <aside>
+            <CalendarArt />
+            <div className="soft-note">
+              <h3>About cycle length</h3>
+              <p>Cycles of about 21 to 35 days are common, and they often vary more in the teenage years. 28 days is only a typical starting point.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
 
-      <ProfileForm title="Reminders" prepare={prepareReminders} save={updatePreferences}>
-        {() => (
-          <>
-            <CheckboxField id="profile-reminders" name="notifications" label="Remind me before my next period"
-              defaultChecked={preferences.notifications} />
-            <label htmlFor="profile-reminder-days">How long before</label>
-            <select id="profile-reminder-days" name="reminderDays" defaultValue={preferences.reminderDays}
-              aria-describedby="profile-reminder-help">
-              {REMINDER_DAYS.map((count) => <option key={count} value={count}>{days(count)}</option>)}
-            </select>
-            <p className="auth-field-help" id="profile-reminder-help">
-              Reminders appear on your dashboard. ADIRA doesn’t send emails or phone notifications yet.
-            </p>
-          </>
-        )}
-      </ProfileForm>
-    </section>
+      <section aria-label="Reminders">
+        <SectionHeading icon="bell" title="Reminders">Get a gentle reminder before your next period.</SectionHeading>
+        <div className="auth-card">
+          <ProfileForm prepare={prepareReminders} save={updatePreferences}>
+            {() => (
+              <>
+                <ToggleField id="profile-reminders" name="notifications" label="Remind me before my next period"
+                  help="We’ll show a reminder on your dashboard." defaultChecked={preferences.notifications} />
+                <Field as="select" id="profile-reminder-days" icon="bell" label="How long before?" name="reminderDays"
+                  defaultValue={preferences.reminderDays}>
+                  {REMINDER_DAYS.map((count) => <option key={count} value={count}>{days(count)}</option>)}
+                </Field>
+                <p className="info-note"><Icon name="info" />Reminders only appear on your dashboard. ADIRA doesn’t send emails or phone notifications yet.</p>
+              </>
+            )}
+          </ProfileForm>
+        </div>
+      </section>
+    </div>
   );
 }

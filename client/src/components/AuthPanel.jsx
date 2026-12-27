@@ -11,13 +11,6 @@ export default function AuthPanel({ title, showTabs = true, children, footer }) 
   const location = useLocation();
   return (
     <section className="auth-page">
-      <svg className="auth-curve auth-curve-top" viewBox="0 0 300 210" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 0h300c-24 62-66 96-124 128C112 163 48 182 0 210z" />
-      </svg>
-      <svg className="auth-curve auth-curve-bottom" viewBox="0 0 450 270" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M450 0c-40 62-92 86-172 106C168 134 62 176 0 270h450z" />
-      </svg>
-
       <div className="auth-card">
         <div className="auth-brand"><Logo /></div>
         {showTabs && (

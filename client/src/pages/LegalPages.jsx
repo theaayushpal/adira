@@ -2,9 +2,9 @@ import FormMessage from '../components/form/FormMessage.jsx';
 
 function LegalPage({ title, children }) {
   return (
-    <article className="legal">
+    <article className="legal auth-card">
       <h1>{title}</h1>
-      <FormMessage>Draft. This page is a placeholder and must be replaced with reviewed text before ADIRA launches.</FormMessage>
+      <FormMessage type="info">Draft. This page is a placeholder and must be replaced with reviewed text before ADIRA launches.</FormMessage>
       {children}
     </article>
   );

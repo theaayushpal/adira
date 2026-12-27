@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
 import { isAuthPath } from '../lib/authPaths.js';
+import Avatar from './Avatar.jsx';
 import Logo from './Logo.jsx';
 
 const visitorLinks = [
@@ -67,7 +68,7 @@ export default function SiteHeader() {
   }
 
   return (
-    <>
+    <header className="site-header">
       <nav aria-label="Main navigation" ref={navRef}>
         <Link to="/" className="logo" aria-label="Adira home">
           <Logo />
@@ -92,9 +93,14 @@ export default function SiteHeader() {
           </>
         )}
         {user ? (
-          <button className="nav-cta" type="button" onClick={handleSignOut} disabled={pending}>
-            {pending ? 'Signing out…' : 'Sign out'}
-          </button>
+          <div className="nav-user">
+            <button className="nav-cta" type="button" onClick={handleSignOut} disabled={pending}>
+              {pending ? 'Signing out…' : 'Sign out'}
+            </button>
+            {user.profile?.onboardingDone && (
+              <Link className="nav-avatar" to="/profile" aria-label="Your profile"><Avatar user={user} /></Link>
+            )}
+          </div>
         ) : isAuthPath(location.pathname) ? (
           <div className="nav-auth">
             <Link className="nav-cta" to="/login" state={location.state}>Log in</Link>
@@ -103,6 +109,6 @@ export default function SiteHeader() {
         ) : <Link className="nav-cta" to="/login">Sign in</Link>}
       </nav>
       {notice && <p className="nav-notice" role="alert">{notice}</p>}
-    </>
+    </header>
   );
 }
