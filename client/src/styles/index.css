@@ -1058,3 +1058,24 @@ h2 + .article-list { margin-top: 0.8rem; }
 .crash h1 { color: var(--text-dark); font-size: 1.5rem; }
 .link-button { min-height: 32px; padding: 0; border: none; background: none; color: var(--burgundy); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-button:disabled { cursor: wait; opacity: 0.72; }
+
+/* ── Mascot avatars ── The first three colours come from the artwork. */
+.mascot-sky { background: #a9cdf8; }
+.mascot-lilac { background: #d3bdf5; }
+.mascot-night { background: #7d86d8; }
+.mascot-blush { background: #fbdce6; }
+.avatar-dialog { width: min(100% - 2rem, 440px); }
+.avatar-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: none; }
+.avatar-dialog label { position: relative; display: grid; place-items: center; cursor: pointer; }
+.avatar-dialog input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.avatar-dialog input:checked + span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--burgundy); }
+.avatar-dialog input:focus-visible + span { outline: 2px solid var(--text-dark); outline-offset: 6px; }
+.avatar-preview { display: flex; align-items: center; gap: 1.1rem; }
+.avatar-preview p { margin: 0.1rem 0 0.6rem; font-size: 0.88rem; }
+.avatar-backgrounds { display: flex; gap: 0.35rem; }
+.avatar-backgrounds label { width: 36px; height: 36px; }
+.avatar-backgrounds span { width: 24px; height: 24px; border-radius: 50%; }
+.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+.avatar-dialog .avatar-grid { margin: 1.1rem 0 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.avatar-grid .avatar { width: 100%; height: auto; aspect-ratio: 1; transition: box-shadow 0.15s; }
+.avatar-grid label:hover input:not(:checked) + .avatar { box-shadow: 0 0 0 3px var(--rose-pale); }

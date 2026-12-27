@@ -647,6 +647,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `cycleLength` | Number | No | Between 20 and 45 |
 | `periodLength` | Number | No | Between 2 and 10 |
 | `lastPeriodDate` | Date (ISO) | No | Within the last 6 months. Refused once your latest period is a logged one |
+| `mascot` | Object | No | `{ name, background }`: the profile picture. Names are `MASCOTS` and `MASCOT_BACKGROUNDS` in `server/src/config/constants.js` |
 | `useOwnLengths` | Boolean | No | `true`: estimates use `cycleLength` and `periodLength` even when logged periods have an average |
 
 **Validation Rules**

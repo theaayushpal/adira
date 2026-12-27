@@ -46,7 +46,7 @@ export const getMe = asyncHandler(async (req, res) => {
  * Only fields present in req.body are updated — PATCH semantics.
  */
 export const updateMe = asyncHandler(async (req, res) => {
-  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths } = req.body;
+  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot } = req.body;
 
   const user = await updateProfile(req.user._id.toString(), {
     name,
@@ -56,6 +56,7 @@ export const updateMe = asyncHandler(async (req, res) => {
     periodLength,
     lastPeriodDate,
     useOwnLengths,
+    mascot,
   });
 
   return ApiResponse.send(res, 200, 'Profile updated', { user });

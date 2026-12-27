@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { mascotImage, mascotOf } from '../lib/mascots.js';
 
-/** The Google picture when there is one, otherwise the first letter of the name. */
-export default function Avatar({ user, className = '' }) {
-  const [failed, setFailed] = useState(false);
+/** The user's mascot, or the first letter of their name if the picture can't load. */
+export default function Avatar({ user, mascot = mascotOf(user), className = '' }) {
+  const [failed, setFailed] = useState(null); // the picture that could not load
+  const src = mascotImage(mascot.name);
+  const shown = failed !== src;
   return (
-    <span className={`avatar ${className}`.trim()} aria-hidden="true">
-      {user.avatar && !failed
-        ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    <span className={`avatar ${shown ? `mascot-${mascot.background}` : ''} ${className}`.trim()} aria-hidden="true">
+      {shown
+        ? <img src={src} alt="" width="320" height="320" onError={() => setFailed(src)} />
         : [...user.name.trim()][0]?.toUpperCase()}
     </span>
   );

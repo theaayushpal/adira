@@ -1,5 +1,5 @@
 import { body } from 'express-validator';
-import { LIMITS, REMINDER_DAYS_OPTIONS, THEMES } from '../config/constants.js';
+import { LIMITS, MASCOTS, MASCOT_BACKGROUNDS, REMINDER_DAYS_OPTIONS, THEMES } from '../config/constants.js';
 import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
 
 /**
@@ -87,6 +87,17 @@ export const updateProfileRules = [
       `Period length must be between ${LIMITS.PERIOD_LENGTH_MIN} and ${LIMITS.PERIOD_LENGTH_MAX} days`
     )
     .toInt(),
+
+  // Both parts are saved together
+  body('mascot').optional().isObject().withMessage('Choose a mascot'),
+  body('mascot.name')
+    .if(body('mascot').exists())
+    .isString().bail().isIn(MASCOTS)
+    .withMessage('Choose one of the mascots'),
+  body('mascot.background')
+    .if(body('mascot').exists())
+    .isString().bail().isIn(MASCOT_BACKGROUNDS)
+    .withMessage('Choose one of the backgrounds'),
 
   body('useOwnLengths')
     .optional()

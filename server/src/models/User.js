@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { USER_ROLES, THEMES, REMINDER_DAYS_OPTIONS } from '../config/constants.js';
+import { USER_ROLES, THEMES, REMINDER_DAYS_OPTIONS, MASCOTS, MASCOT_BACKGROUNDS } from '../config/constants.js';
 
 /**
  * User Model
@@ -43,6 +43,15 @@ const preferencesSchema = new mongoose.Schema(
     reminderDays:  { type: Number,  default: 3, enum: REMINDER_DAYS_OPTIONS },
     language:      { type: String,  default: 'en', trim: true },
     theme:         { type: String,  default: THEMES.LIGHT, enum: Object.values(THEMES) },
+  },
+  { _id: false }
+);
+
+// Names only; the images are files of the website. Accounts from before mascots get the defaults.
+const mascotSchema = new mongoose.Schema(
+  {
+    name:       { type: String, enum: MASCOTS, default: MASCOTS[0] },
+    background: { type: String, enum: MASCOT_BACKGROUNDS, default: MASCOT_BACKGROUNDS[0] },
   },
   { _id: false }
 );
@@ -110,6 +119,8 @@ const userSchema = new mongoose.Schema(
       type:    String,
       default: null,
     },
+
+    mascot: { type: mascotSchema, default: () => ({}) },
 
     username: {
       type:    String,

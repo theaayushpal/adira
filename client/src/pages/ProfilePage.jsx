@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Avatar from '../components/Avatar.jsx';
+import AvatarPicker from '../components/AvatarPicker.jsx';
 import Icon from '../components/Icon.jsx';
 import { CalendarArt } from '../components/Illustrations.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
@@ -159,6 +160,7 @@ function LengthSource({ isOwn, logged, updateProfile }) {
 export default function ProfilePage() {
   const { user, updateProfile, updatePreferences } = useAuth();
   const { profile, preferences } = user;
+  const [choosingAvatar, setChoosingAvatar] = useState(false);
   const { predictions } = useCycle();
   const [newest] = usePages('/cycles', 1).items ?? [];
   const fromLog = Boolean(newest) && dateOnly(newest.startDate) >= dateOnly(profile.lastPeriodDate);
@@ -195,8 +197,10 @@ export default function ProfilePage() {
           <div>
             <p className="profile-name">{user.name}</p>
             <p>Member since {memberSince(user.createdAt, 'short')}</p>
+            <button className="link-button" type="button" onClick={() => setChoosingAvatar(true)}>Edit avatar</button>
           </div>
         </div>
+        {choosingAvatar && <AvatarPicker user={user} save={updateProfile} onClose={() => setChoosingAvatar(false)} />}
         <Details user={user} updateProfile={updateProfile} />
       </section>
 

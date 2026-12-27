@@ -76,14 +76,14 @@ export const getUserById = async (userId) => {
  * Handles username uniqueness check and age validation.
  *
  * Editable fields (from API.md PATCH /users/me):
- *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths
+ *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot
  *
  * @param {string} userId
- * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths }
+ * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot }
  * @returns {object} updated safe user object
  */
 export const updateProfile = async (userId, updates) => {
-  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths } = updates;
+  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot } = updates;
 
   // Build the update payload — only include provided fields
   const profileUpdates  = {};
@@ -92,6 +92,11 @@ export const updateProfile = async (userId, updates) => {
   // ── name ─────────────────────────────────────────────────────────
   if (name !== undefined) {
     topLevelUpdates.name = name.trim();
+  }
+
+  // ── mascot ────────────────────────────────────────────────────────
+  if (mascot !== undefined) {
+    topLevelUpdates.mascot = { name: mascot.name, background: mascot.background };
   }
 
   // ── username ──────────────────────────────────────────────────────

@@ -10,6 +10,13 @@ export const THEMES = {
   SYSTEM: 'system',
 };
 
+/** Profile pictures. The images are client/public/assets/mascots/<name>.webp; the first of each is the default. */
+export const MASCOTS = [
+  'cat-headphones', 'bunny-heart', 'penguin-scarf', 'cat-goggles', 'penguin-star', 'cat-reader',
+  'bunny-music', 'cat-sleepy', 'cat-flower', 'penguin-adventure', 'bunny-coffee', 'cat-hoodie',
+];
+export const MASCOT_BACKGROUNDS = ['sky', 'lilac', 'night', 'blush'];
+
 export const REMINDER_DAYS_OPTIONS = [1, 2, 3, 5, 7];
 
 export const CYCLE_PHASES = {
