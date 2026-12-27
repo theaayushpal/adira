@@ -4,7 +4,6 @@ import AiBadge from './AiBadge.jsx';
 import Icon from './Icon.jsx';
 
 export function MemberLink({ to, label, icon, ai }) {
-  if (!to) return <span className="side-link side-soon"><Icon name={icon} />{label}<small>Soon</small></span>;
   return <NavLink className="side-link" to={to}><Icon name={icon} />{label}{ai && <AiBadge />}</NavLink>;
 }
 

@@ -14,6 +14,9 @@ const shortDates = (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'med
 
 export const days = (count) => `${count} ${count === 1 ? 'day' : 'days'}`;
 
+/** A gap outside the usual range is most likely a period that was not logged. */
+export const isUsualLength = (length) => length >= CYCLE_LENGTH.min && length <= CYCLE_LENGTH.max;
+
 const inDays = (count) => {
   if (count === 0) return 'today';
   return count === 1 ? 'tomorrow' : `in ${days(count)}`;

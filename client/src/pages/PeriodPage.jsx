@@ -9,8 +9,8 @@ import SubmitButton from '../components/form/SubmitButton.jsx';
 import useSubmit from '../components/form/useSubmit.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
-import { addDays, dateOnly, dateRangeError, days, shortDate } from '../lib/cycle.js';
-import { CYCLE_LENGTH, LAST_PERIOD_MAX_DAYS_AGO, formatDate, localDate } from '../lib/onboarding.js';
+import { addDays, dateOnly, dateRangeError, days, isUsualLength, shortDate } from '../lib/cycle.js';
+import { LAST_PERIOD_MAX_DAYS_AGO, formatDate, localDate } from '../lib/onboarding.js';
 import usePages from '../lib/usePages.js';
 
 const PERIOD_DAYS_AFTER_START = 10; // the longest period the server accepts
@@ -189,14 +189,11 @@ function DeletePrompt({ cycle, onDeleted, onCancel }) {
   );
 }
 
-/** A gap outside the usual range is most likely a period that was not logged. */
-const isCounted = ({ cycleLength }) => cycleLength >= CYCLE_LENGTH.min && cycleLength <= CYCLE_LENGTH.max;
-
 const describePeriod = (cycle) => ({
   title: cycle.endDate ? `${shortDate(cycle.startDate)} – ${shortDate(cycle.endDate)}` : `Started ${shortDate(cycle.startDate)}`,
   text: [
     cycle.endDate ? days(cycle.periodLength) : 'In progress',
-    cycle.cycleLength && `${days(cycle.cycleLength)} since the one before${isCounted(cycle) ? '' : ' (not counted in your average)'}`,
+    cycle.cycleLength && `${days(cycle.cycleLength)} since the one before${isUsualLength(cycle.cycleLength) ? '' : ' (not counted in your average)'}`,
   ].filter(Boolean).join(' · '),
   notes: cycle.notes,
 });

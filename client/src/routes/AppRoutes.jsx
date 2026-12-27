@@ -7,6 +7,7 @@ import DashboardPage from '../pages/DashboardPage.jsx';
 import ForgotPasswordPage from '../pages/ForgotPasswordPage.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import { PrivacyPage, TermsPage } from '../pages/LegalPages.jsx';
+import InsightsPage from '../pages/InsightsPage.jsx';
 import LearnPage from '../pages/LearnPage.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
@@ -34,6 +35,7 @@ export default function AppRoutes() {
         <Route path="dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="period" element={<ProtectedRoute><PeriodPage /></ProtectedRoute>} />
         <Route path="symptoms" element={<ProtectedRoute><SymptomsPage /></ProtectedRoute>} />
+        <Route path="insights" element={<ProtectedRoute><InsightsPage /></ProtectedRoute>} />
         <Route path="learn" element={<ProtectedRoute><LearnPage /></ProtectedRoute>} />
         <Route path="learn/:slug" element={<ProtectedRoute><ArticlePage /></ProtectedRoute>} />
         <Route path="ask" element={<ProtectedRoute><AskPage /></ProtectedRoute>} />
