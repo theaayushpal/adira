@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeCycle, reminderText } from '../src/lib/cycle.js';
+import { changedCycleDetails, cycleDetailErrors, describeCycle, reminderText } from '../src/lib/cycle.js';
 
 const predictions = {
   nextPeriodDate: '2026-03-20T00:00:00.000Z', daysUntilNextPeriod: 3, isLate: false, daysLate: 0,
@@ -36,4 +36,19 @@ test('reminders respect the on/off choice and the number of days', () => {
   assert.equal(reminderText({ ...predictions, daysUntilNextPeriod: 4 }, on), null);
   assert.equal(reminderText(predictions, { ...on, notifications: false }), null);
   assert.equal(reminderText({ ...predictions, isLate: true }, on), null);
+});
+
+test('only changed cycle details are checked and sent', () => {
+  const now = new Date(2026, 2, 10);
+  const profile = { lastPeriodDate: '2025-06-01T00:00:00.000Z', cycleLength: 28, periodLength: 5 };
+  const same = { lastPeriodDate: '2025-06-01', cycleLength: '28', periodLength: '5' };
+  assert.deepEqual(changedCycleDetails(same, profile), {});
+
+  const longer = changedCycleDetails({ ...same, cycleLength: '30' }, profile);
+  assert.deepEqual(longer, { cycleLength: '30' });
+  assert.deepEqual(cycleDetailErrors(longer, now), {});
+
+  const wrong = { lastPeriodDate: '2026-03-11', cycleLength: '60', periodLength: '' };
+  assert.deepEqual(Object.keys(cycleDetailErrors(changedCycleDetails(wrong, profile), now)), Object.keys(wrong));
+  assert.deepEqual(changedCycleDetails({ ...same, lastPeriodDate: '' }, { ...profile, lastPeriodDate: null }), {});
 });

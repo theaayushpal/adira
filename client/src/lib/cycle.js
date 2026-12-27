@@ -1,4 +1,4 @@
-import { formatDate } from './onboarding.js';
+import { CYCLE_LENGTH, PERIOD_LENGTH, formatDate, lastPeriodError, wholeNumberError } from './onboarding.js';
 
 const PHASES = {
   menstrual: { name: 'Period', text: 'These are the days you usually bleed. Rest when you need to.' },
@@ -60,4 +60,25 @@ export function reminderText(predictions, preferences) {
   if (!preferences?.notifications || !predictions?.nextPeriodDate || predictions.isLate) return null;
   if (predictions.daysUntilNextPeriod > preferences.reminderDays) return null;
   return `Reminder: your next period may start ${inDays(predictions.daysUntilNextPeriod)}.`;
+}
+
+/** Only the cycle details that differ from the saved profile, ready to send. */
+export function changedCycleDetails({ lastPeriodDate, cycleLength, periodLength }, profile) {
+  const changes = {};
+  if (lastPeriodDate !== dateOnly(profile.lastPeriodDate)) changes.lastPeriodDate = lastPeriodDate;
+  if (cycleLength !== String(profile.cycleLength)) changes.cycleLength = cycleLength;
+  if (periodLength !== String(profile.periodLength)) changes.periodLength = periodLength;
+  return changes;
+}
+
+/** Checks only what changed, so a saved date that is now over 90 days old does not block other edits. */
+export function cycleDetailErrors(changes, now = new Date()) {
+  const checks = {
+    lastPeriodDate: (value) => lastPeriodError(value, now),
+    cycleLength: (value) => wholeNumberError(value, CYCLE_LENGTH, 'Cycle length'),
+    periodLength: (value) => wholeNumberError(value, PERIOD_LENGTH, 'Period length'),
+  };
+  return Object.fromEntries(Object.entries(changes)
+    .map(([name, value]) => [name, checks[name](value)])
+    .filter(([, message]) => message));
 }

@@ -10,7 +10,10 @@ const visitorLinks = [
   { href: '/#learn', label: 'Learn' },
   { href: '/#community', label: 'Community' },
 ];
-const memberLinks = [{ to: '/dashboard', label: 'Dashboard' }];
+const memberLinks = [
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/profile', label: 'Profile' },
+];
 
 function linksFor(user) {
   if (!user) return visitorLinks;

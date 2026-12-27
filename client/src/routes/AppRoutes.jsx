@@ -8,6 +8,7 @@ import { PrivacyPage, TermsPage } from '../pages/LegalPages.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import OnboardingPage from '../pages/OnboardingPage.jsx';
+import ProfilePage from '../pages/ProfilePage.jsx';
 import RegisterPage from '../pages/RegisterPage.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 
@@ -24,6 +25,7 @@ export default function AppRoutes() {
         <Route path="auth/callback" element={<AuthCallbackPage />} />
         <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
         <Route path="dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
