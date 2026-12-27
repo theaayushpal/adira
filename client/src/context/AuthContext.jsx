@@ -63,6 +63,16 @@ export function AuthProvider({ children }) {
     return nextUser;
   }, []);
 
+  /** Opens a temporary account with made-up data. */
+  const startDemo = useCallback(async () => {
+    setSessionNotice('');
+    const response = await api.post('/auth/demo');
+    setUser(response.data.user);
+    setStatus('authenticated');
+    setSessionError('');
+    refreshCsrfToken().catch(() => {});
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       await api.post('/auth/logout');
@@ -116,7 +126,7 @@ export function AuthProvider({ children }) {
   }, [withSession]);
 
   const value = {
-    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, signOut,
+    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, startDemo, signOut,
     withSession, refreshUser, completeOnboarding, updateProfile, updatePreferences,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

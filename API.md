@@ -50,6 +50,7 @@
 | GET | `/health` | Verify server is running | No |
 | POST | `/auth/register` | Register with email and password | No |
 | POST | `/auth/login` | Login with email and password | No |
+| POST | `/auth/demo` | Sign in to a new temporary account with made-up data. Deleted by the first new demo after 24 hours | No |
 | GET | `/auth/csrf-token` | Issue signed CSRF token and cookie | No |
 | GET | `/auth/providers` | Report which optional sign-in methods are set up: `{ "google": false }` | No |
 | GET | `/auth/google` | Initiate Google OAuth | No |

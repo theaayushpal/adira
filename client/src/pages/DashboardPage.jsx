@@ -127,6 +127,7 @@ export default function DashboardPage() {
         <h1>Welcome back, {user.name.trim().split(/\s+/)[0]}.</h1>
         <p>Track • Understand • Take care</p>
       </header>
+      <FormMessage type="info">{user.isDemo && 'This is a demo with made-up data. Change anything you like: only you can see it, and it can be deleted after 24 hours.'}</FormMessage>
       <FormMessage type="info">{reminderText(predictions, user.preferences)}</FormMessage>
 
       <div className="dash-row dash-row-main">

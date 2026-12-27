@@ -140,6 +140,12 @@ const userSchema = new mongoose.Schema(
       default: false,
     },
 
+    // A "Try demo" account with made-up data; deleted after LIMITS.DEMO_HOURS
+    isDemo: {
+      type:    Boolean,
+      default: false,
+    },
+
     // Stored in each JWT; raising it signs out every existing session.
     tokenVersion: {
       type:    Number,

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   register,
   login,
+  demo,
   googleAuth,
   googleCallback,
   logout,
@@ -21,6 +22,7 @@ import { authLimiter } from '../middlewares/rateLimiter.js';
  * Route map:
  *  POST /api/v1/auth/register            → register (public)
  *  POST /api/v1/auth/login               → login    (public)
+ *  POST /api/v1/auth/demo                → demo     (public)
  *  GET  /api/v1/auth/providers           → getProviders (public)
  *  GET  /api/v1/auth/google              → googleAuth (public, Passport redirect)
  *  GET  /api/v1/auth/google/callback     → googleCallback (public, Passport callback)
@@ -50,6 +52,10 @@ router.post('/register', authLimiter, registerRules, validate, register);
 // POST /api/v1/auth/login
 // Rate limited — prevents brute force
 router.post('/login', authLimiter, loginRules, validate, login);
+
+// POST /api/v1/auth/demo
+// Rate limited — each one creates a temporary account
+router.post('/demo', authLimiter, demo);
 
 // ── Google OAuth ──────────────────────────────────────────────────
 

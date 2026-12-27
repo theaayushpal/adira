@@ -102,6 +102,8 @@ export const LIMITS = {
   CYCLE_LENGTH_MAX: 90,
   PERIOD_LENGTH_MIN: 1,
   PERIOD_LENGTH_MAX: 11, // the longest period that can be logged
+  DEMO_HOURS: 24, // how long a demo account is kept
+  DEMO_ACCOUNTS_MAX: 100,
   PASSWORD_BYTES_MAX: 72, // bcrypt ignores everything after this
   POST_TITLE_MIN: 5,
   POST_TITLE_MAX: 150,

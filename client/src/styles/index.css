@@ -135,6 +135,7 @@
 
   /* CTA */
   .cta-row { display: flex; align-items: center; gap: 1.2rem; margin-bottom: 2.8rem; }
+  .demo-error { margin: 0; font-size: 13px; color: #a3231f; }
   .btn-primary {
     font-family: 'Inter', system-ui, sans-serif;
     font-size: 14px;

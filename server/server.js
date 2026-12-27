@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import './src/config/hosting.js';
 import app from './src/app.js';
 import connectDB, { closeDB } from './src/config/db.js';
 import logger from './src/utils/logger.js';

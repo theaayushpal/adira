@@ -2,6 +2,7 @@ import heroIllustration from '../assets/hero-illustration.jpg';
 import { Link } from 'react-router';
 import AiBadge from '../components/AiBadge.jsx';
 import Icon from '../components/Icon.jsx';
+import TryDemo from '../components/TryDemo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const features = [
@@ -30,7 +31,7 @@ export default function HomePage() {
       <div className="hero-left">
         <h1>Understand your cycle and wellbeing</h1>
         <p className="hero-desc">Track your period, mood and symptoms, and see your own patterns. Read clear articles, and ask ADIRA AI your questions.</p>
-        <div className="cta-row"><Link className="btn-primary" to={user ? '/dashboard' : '/register'}>{user ? 'Your ADIRA space' : 'Sign up'}</Link></div>
+        <div className="cta-row"><Link className="btn-primary" to={user ? '/dashboard' : '/register'}>{user ? 'Your ADIRA space' : 'Sign up'}</Link>{!user && <TryDemo />}</div>
         <div className="trust-grid" aria-label="ADIRA features">
           {features.map((feature) => <FeatureCard key={feature.id} feature={feature} />)}
         </div>

@@ -6,6 +6,7 @@ import {
   findOrCreateGoogleUser,
   endSessions,
 } from '../services/auth.service.js';
+import { startDemo } from '../services/demo.service.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -23,6 +24,7 @@ import {
  * Controllers:
  *  - register         → POST /api/v1/auth/register
  *  - login            → POST /api/v1/auth/login
+ *  - demo             → POST /api/v1/auth/demo
  *  - googleAuth       → GET  /api/v1/auth/google  (redirect only)
  *  - googleCallback   → GET  /api/v1/auth/google/callback
  *  - logout           → POST /api/v1/auth/logout
@@ -57,6 +59,18 @@ export const login = asyncHandler(async (req, res) => {
   setAuthCookie(res, token);
 
   return ApiResponse.send(res, 200, 'Login successful', { user });
+});
+
+/**
+ * demo
+ * POST /api/v1/auth/demo
+ * Signs the visitor in to a new temporary account with made-up data.
+ */
+export const demo = asyncHandler(async (req, res) => {
+  const { user, token } = await startDemo({ today: req.today, time: req.time });
+  setAuthCookie(res, token);
+
+  return ApiResponse.send(res, 201, 'Demo started', { user });
 });
 
 const frontendRedirect = (path, errorCode) => {
