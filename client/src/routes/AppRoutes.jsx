@@ -2,7 +2,9 @@ import { Route, Routes } from 'react-router';
 import AppLayout from '../layouts/AppLayout.jsx';
 import AuthCallbackPage from '../pages/AuthCallbackPage.jsx';
 import DashboardPage from '../pages/DashboardPage.jsx';
+import ForgotPasswordPage from '../pages/ForgotPasswordPage.jsx';
 import HomePage from '../pages/HomePage.jsx';
+import { PrivacyPage, TermsPage } from '../pages/LegalPages.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 import OnboardingPage from '../pages/OnboardingPage.jsx';
@@ -16,6 +18,9 @@ export default function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="terms" element={<TermsPage />} />
+        <Route path="privacy" element={<PrivacyPage />} />
         <Route path="auth/callback" element={<AuthCallbackPage />} />
         <Route path="onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
         <Route path="dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

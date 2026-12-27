@@ -3,6 +3,7 @@ import CheckboxField from '../components/form/CheckboxField.jsx';
 import Field from '../components/form/Field.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
 import SubmitButton from '../components/form/SubmitButton.jsx';
+import useFieldErrors from '../components/form/useFieldErrors.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { fieldErrors } from '../lib/formErrors.js';
 import {
@@ -22,11 +23,10 @@ export default function OnboardingPage() {
   const [answers, setAnswers] = useState(initialAnswers);
   const [index, setIndex] = useState(0);
   const [furthest, setFurthest] = useState(0);
-  const [errors, setErrors] = useState({});
+  const { errors, setErrors, clearFieldError, formRef } = useFieldErrors();
   const [formError, setFormError] = useState('');
   const [pending, setPending] = useState(false);
   const headingRef = useRef(null);
-  const formRef = useRef(null);
   const step = STEPS[index];
 
   // Announce each new step, but leave focus alone when the page first opens
@@ -36,10 +36,6 @@ export default function OnboardingPage() {
     previousIndex.current = index;
     headingRef.current?.focus();
   }, [index]);
-
-  useEffect(() => {
-    if (Object.keys(errors).length > 0) formRef.current?.querySelector('[aria-invalid="true"]')?.focus();
-  }, [errors]);
 
   function goTo(nextIndex) {
     setErrors({});
@@ -86,7 +82,7 @@ export default function OnboardingPage() {
         <h1 ref={headingRef} tabIndex={-1}>{headings[step]}</h1>
         <FormMessage>{formError}</FormMessage>
 
-        <form className="auth-form" ref={formRef} onSubmit={handleSubmit} noValidate>
+        <form className="auth-form" ref={formRef} onSubmit={handleSubmit} onChange={clearFieldError} noValidate>
           {step === 'welcome' && (
             <>
               <p className="setup-text">

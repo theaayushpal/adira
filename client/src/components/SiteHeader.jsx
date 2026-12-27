@@ -8,6 +8,7 @@ const visitorLinks = [
   { href: '/#learn', label: 'Learn' },
   { href: '/#community', label: 'Community' },
 ];
+const authPaths = ['/login', '/register', '/forgot-password'];
 const memberLinks = [{ to: '/dashboard', label: 'Dashboard' }];
 
 function linksFor(user) {
@@ -91,6 +92,11 @@ export default function SiteHeader() {
           <button className="nav-cta" type="button" onClick={handleSignOut} disabled={pending}>
             {pending ? 'Signing out…' : 'Sign out'}
           </button>
+        ) : authPaths.includes(location.pathname) ? (
+          <div className="nav-auth">
+            <Link className="nav-cta" to="/login" state={location.state}>Log in</Link>
+            <Link className="nav-cta nav-cta-solid" to="/register" state={location.state}>Sign up</Link>
+          </div>
         ) : <Link className="nav-cta" to="/login">Sign in</Link>}
       </nav>
       {notice && <p className="nav-notice" role="alert">{notice}</p>}
