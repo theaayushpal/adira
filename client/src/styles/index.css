@@ -786,10 +786,25 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .page-app .btn-outline:hover { background: var(--cream); }
 /* Cycle Tracker */
 .tracker-cards:focus { outline: none; }
-.tracker-cards > .auth-card { margin-top: 1.25rem; padding: 1.25rem; }
-.status-top { display: flex; align-items: center; gap: 1rem; }
-.status-top > div { flex: 1; min-width: 0; }
-.status-top button { flex: none; min-height: 46px; padding: 0 1.2rem; }
+.tracker { container-type: inline-size; width: min(100% - 2.5rem, 1160px); }
+.tracker .auth-card { padding: 1.25rem; border-radius: 18px; }
+.tracker > .auth-card { margin-top: 1.1rem; }
+.tracker-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto; gap: 1.1rem; margin-top: 1.25rem; }
+.calendar-card { grid-row: 1 / span 2; }
+.calendar-card .field-help { margin-top: 0.8rem; }
+.status-card { grid-area: 1 / 2; display: flex; flex-direction: column; }
+.status-card:nth-child(2) { grid-row: 1 / span 2; }
+.status-top { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.status-top > div { flex: 1 1 12rem; min-width: 0; }
+.cycle-facts { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-items: center; margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.cycle-facts > div { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: center; gap: 0 0.9rem; min-height: 84px; }
+.cycle-facts > div + div { padding-left: 1.25rem; border-left: 1px solid var(--line); }
+.cycle-facts svg { grid-row: span 2; color: var(--burgundy); }
+.cycle-facts dt { color: var(--text-mid); font-size: 0.86rem; }
+.cycle-facts dd { color: var(--text-dark); font-size: 1.06rem; font-weight: 600; line-height: 1.3; }
+.cycle-facts strong { font-size: 1.6rem; font-weight: 600; }
+.cycle-facts span { margin-left: 0.4rem; color: var(--text-mid); font-size: 0.86rem; font-weight: 400; white-space: nowrap; }
+.status-top button { flex: none; min-height: 46px; margin: 0; padding: 0 1.2rem; }
 .member-page .status-card h2 { font-size: 1.25rem; }
 .status-card .auth-message { margin: 1rem 0 0; }
 .flow-picker p { margin-bottom: 0.5rem; color: var(--text-dark); font-size: 0.88rem; font-weight: 600; }
@@ -798,7 +813,6 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .flow-choices button { min-height: 40px; padding: 0 0.95rem; border: 1px solid var(--field-line); border-radius: 999px; background: #fff; color: var(--text-dark); font: inherit; font-size: 0.88rem; cursor: pointer; transition: background 0.15s; }
 .flow-choices button:hover { background: var(--cream); }
 .flow-choices button[aria-pressed="true"] { border-color: var(--burgundy); background: var(--burgundy); color: #fff; }
-.calendar-card { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.5rem; margin-bottom: 1.1rem; }
 .calendar-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; }
 .calendar-top button { display: grid; place-items: center; width: 44px; height: 44px; border: none; border-radius: 50%; background: none; color: var(--burgundy); cursor: pointer; }
 .calendar-top button:hover:enabled { background: var(--cream); }
@@ -819,20 +833,46 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .calendar .legend { margin-top: 0.9rem; }
 .calendar .tl-fertile { --dot: #f6bccb; }
 .legend .key-expected::before { box-sizing: border-box; border: 1px dashed var(--burgundy); background: #fff; }
-.day-panel { display: grid; align-self: start; justify-items: start; gap: 0.7rem; padding: 1rem; border-radius: 14px; background: var(--cream); color: var(--text-mid); font-size: 0.88rem; line-height: 1.55; }
+.day-panel { grid-area: 2 / 2; display: grid; justify-items: start; gap: 0.7rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 18px; background: var(--cream); color: var(--text-mid); font-size: 0.88rem; line-height: 1.55; }
 .day-panel h3 { color: var(--text-dark); font-size: 0.98rem; font-weight: 600; }
 .day-panel .auth-message { margin: 0; background-color: #fff; }
 .day-panel .btn-outline { padding: 0 1.1rem; }
-@media (max-width: 700px) {
-  .calendar-card { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
-  .status-top { flex-wrap: wrap; }
+.day-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; justify-self: stretch; }
+.day-top button { min-height: 42px; margin: 0; }
+.history-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.6rem; }
+.history-top .btn-primary { flex: none; min-height: 44px; padding: 0 1.2rem; }
+@container (max-width: 700px) {
+  .tracker-cards { grid-template: none / minmax(0, 1fr); }
+  .tracker-cards > * { grid-area: auto !important; }
+}
+@container (max-width: 520px) {
+  .status-top > div { flex-basis: 9rem; }
+  .cycle-facts { grid-template-columns: auto 1fr; column-gap: 0.9rem; }
+  .cycle-facts > div { column-gap: 0.6rem; }
+  .cycle-facts > div + div { padding-left: 0.9rem; }
   .status-top button { flex: 1 1 100%; }
+  .tracker .history-row { flex-flow: row wrap; }
+  .tracker .history-row > div:nth-child(2) { flex: 1 1 70%; }
+  .tracker .history-row .row-actions { flex: 1 1 100%; }
 }
 .history { list-style: none; margin-bottom: 0.5rem; }
 .history li { padding: 0.8rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
 .history strong { display: block; color: var(--text-dark); font-weight: 600; }
 .history-day { margin-top: 1.1rem; padding: 0.45rem 0.8rem; border-radius: 10px; background: var(--cream); color: var(--text-dark); font-size: 0.88rem; font-weight: 600; }
 .history-day + .history li:first-child { border-top: none; }
+@container (max-width: 300px) {
+  .cycle-facts { grid-template-columns: 1fr; }
+  .cycle-facts > div { min-height: 60px; }
+  .cycle-facts > div + div { padding: 0; border: none; }
+}
+.tracker .history { display: grid; gap: 0.7rem; margin: 0; }
+.tracker .history li { padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: 14px; }
+.tracker .history-row { align-items: center; }
+.tracker .history-row > svg { flex: none; color: var(--burgundy); }
+.tracker .history-row > div:nth-child(2) { flex: 1; min-width: 0; }
+.tracker .history-row .row-actions { margin: 0; }
+.tracker .history + .btn-secondary, .tracker div + .btn-secondary { margin-top: 0.9rem; }
+.tracker .auth-card > form { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); }
 .history-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.25rem 1rem; }
 .history-row > div:first-child { min-width: 0; }
 .history-row .row-actions { flex: none; margin: -0.35rem 0 0; }
@@ -845,14 +885,13 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .more-fields[open] summary { margin-bottom: 1rem; }
 .more-fields > * + * { margin-top: 1rem; }
 .history :is(span, p) { color: var(--text-mid); font-size: 0.86rem; line-height: 1.55; overflow-wrap: anywhere; }
-.auth-card > h2:focus { outline: none; }
+.auth-card > h2:focus, .history-top h2:focus { outline: none; }
 .history form, .delete-prompt { margin: 0.8rem 0 0.4rem; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); }
 .delete-prompt { display: grid; gap: 0.8rem; }
 .row-actions { display: flex; gap: 0.4rem; margin: 0.25rem 0 0 -0.6rem; }
 .row-actions button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; padding: 0 0.6rem; border: none; border-radius: 10px; background: none; color: var(--burgundy); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
 .row-actions button:hover { background: var(--cream); }
-:is(.past-card, .more-fields) summary { min-height: 28px; color: var(--burgundy); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
-.past-card[open] summary { margin-bottom: 1rem; }
+.more-fields summary { min-height: 28px; color: var(--burgundy); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
 @media (max-width: 520px) { .history .time-save { grid-template-columns: 1fr; } .history .time-save .form-actions { margin-top: 0; } .history-row { flex-direction: column; } .history-row .row-actions { margin: 0 0 0 -0.6rem; } }
 @media (max-width: 420px) { .field-pair { grid-template-columns: 1fr; } .choices { gap: 0.4rem; } .choices span { min-width: 40px; padding: 0 0.8rem; } }
 

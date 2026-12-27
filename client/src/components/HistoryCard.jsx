@@ -36,10 +36,12 @@ function DeletePrompt({ path, noun, text, onDeleted, onCancel }) {
 
 /**
  * Saved entries that can be edited or deleted. `list` comes from usePages, and `describe` returns
- * { title, text, notes, group } for an item; entries with the same `group` share one heading.
+ * { title, text, notes, group, icon } for an item; entries with the same `group` share one heading.
  * `EditForm` gets { item, onSaved(message), onCancel }, and `onChanged` refreshes the page after a change.
+ * `hideMessage` hides the last result when the page shows a newer one.
+ * With `addLabel`, a button beside the title opens `AddForm`, which gets { onSaved(message), onCancel }.
  */
-export default function HistoryCard({ title, empty, list, describe, path, noun, deleteText, deletedText, EditForm, onChanged }) {
+export default function HistoryCard({ title, empty, list, describe, path, noun, deleteText, deletedText, EditForm, addLabel, AddForm, hideMessage, onChanged }) {
   const [open, setOpen] = useState(null); // { id, action } for the entry being edited or deleted
   const [message, setMessage] = useState('');
   const headingRef = useRef(null);
@@ -79,8 +81,14 @@ export default function HistoryCard({ title, empty, list, describe, path, noun, 
 
   return (
     <section className="auth-card">
-      <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
-      <FormMessage type="success">{message}</FormMessage>
+      <div className="history-top">
+        <h2 ref={headingRef} tabIndex={-1}>{title}</h2>
+        {addLabel && list.items && open?.action !== 'add' && (
+          <button className="btn-primary" type="button" onClick={show(null, 'add')}><Icon name="plus" size={18} />{addLabel}</button>
+        )}
+      </div>
+      {open?.action === 'add' && <AddForm onSaved={finish} onCancel={close} />}
+      <FormMessage type="success">{hideMessage ? '' : message}</FormMessage>
       {list.error && (
         <>
           <FormMessage>{list.error}</FormMessage>
@@ -96,6 +104,7 @@ export default function HistoryCard({ title, empty, list, describe, path, noun, 
             {rows.map(({ item, entry }) => (
               <li key={item._id}>
                 <div className="history-row">
+                  {entry.icon && <Icon name={entry.icon} size={26} />}
                   <div>
                     <strong>{entry.title}</strong>
                     <span>{entry.text}</span>
