@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-phone/
 coverage/
 
 # Secrets: never commit environment files (templates are fine)
