@@ -7,6 +7,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('loading');
   const [sessionError, setSessionError] = useState('');
+  const [sessionNotice, setSessionNotice] = useState(''); // why the user is back at sign-in
   const restoreRequest = useRef(null);
   const didRestore = useRef(false);
 
@@ -41,6 +42,7 @@ export function AuthProvider({ children }) {
   }, [restoreSession]);
 
   const signIn = useCallback(async (credentials) => {
+    setSessionNotice('');
     const response = await api.post('/auth/login', credentials);
     const nextUser = response?.data?.user ?? null;
     setUser(nextUser);
@@ -51,6 +53,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signUp = useCallback(async (account) => {
+    setSessionNotice('');
     const response = await api.post('/auth/register', account);
     const nextUser = response?.data?.user ?? null;
     setUser(nextUser);
@@ -70,9 +73,29 @@ export function AuthProvider({ children }) {
     setUser(null);
     setStatus('unauthenticated');
     setSessionError('');
+    setSessionNotice('You are signed out.');
   }, []);
 
-  const value = { user, status, sessionError, restoreSession, signIn, signUp, signOut };
+  const completeOnboarding = useCallback(async (answers) => {
+    try {
+      await api.post('/users/me/onboarding', answers);
+    } catch (error) {
+      if (error.status === 401) { // session ended: protected routes send the user to sign in
+        setUser(null);
+        setStatus('unauthenticated');
+        setSessionNotice('Your session has ended. Please sign in again.');
+      }
+      throw error;
+    }
+    setUser((current) => current && {
+      ...current,
+      profile: { ...current.profile, ...answers, onboardingDone: true },
+    });
+  }, []);
+
+  const value = {
+    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, signOut, completeOnboarding,
+  };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

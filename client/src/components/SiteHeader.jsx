@@ -53,13 +53,9 @@ export default function SiteHeader() {
     setNotice('');
     try {
       await signOut();
-      navigate('/login', { replace: true, state: { notice: 'You are signed out.' } });
-    } catch (error) {
-      if (error.status === 401) {
-        navigate('/login', { replace: true, state: { notice: 'Your session has ended.' } });
-      } else {
-        setNotice('Could not confirm sign out. Check your connection and try again.');
-      }
+      navigate('/login', { replace: true });
+    } catch {
+      setNotice('Could not confirm sign out. Check your connection and try again.');
     } finally {
       setPending(false);
     }

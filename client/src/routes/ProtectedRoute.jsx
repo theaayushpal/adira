@@ -17,5 +17,9 @@ export default function ProtectedRoute({ children }) {
     );
   }
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+
+  const onboardingDone = Boolean(user.profile?.onboardingDone);
+  if (!onboardingDone && location.pathname !== '/onboarding') return <Navigate to="/onboarding" replace />;
+  if (onboardingDone && location.pathname === '/onboarding') return <Navigate to="/dashboard" replace />;
   return children;
 }

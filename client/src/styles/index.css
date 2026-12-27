@@ -433,6 +433,21 @@ nav { position: relative; }
 .auth-note { margin: 1rem 0 0; color: var(--text-soft); font-size: 0.72rem; line-height: 1.5; text-align: center; }
 .auth-status { width: min(100% - 3rem, 42rem); min-height: calc(100vh - 180px); margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem; text-align: center; }
 .auth-status .btn-primary { margin-top: 0.6rem; }
+.setup { width: min(100% - 3rem, 34rem); min-height: calc(100vh - 180px); margin: 0 auto; padding: 1.5rem 0 3rem; display: flex; align-items: center; }
+.setup h1 { margin-bottom: 1rem; font-size: clamp(1.6rem, 4vw, 2.1rem); }
+.setup h1:focus { outline: none; }
+.setup-progress { display: flex; gap: 0.4rem; margin-bottom: 1.6rem; }
+.setup-progress span { height: 4px; flex: 1; border-radius: 4px; background: var(--rose-pale); }
+.setup-progress .on { background: var(--rose-mid); }
+.setup-text { color: var(--text-mid); font-size: 0.95rem; line-height: 1.7; }
+.setup-summary { margin-bottom: 0.8rem; border-top: 1px solid #f0d0d8; }
+.setup-summary div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid #f0d0d8; font-size: 0.92rem; }
+.setup-summary dt { color: var(--text-mid); }
+.setup-summary dd { color: var(--text-dark); font-weight: 600; text-align: right; }
+.setup-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; }
+.setup-actions .btn-ghost { min-height: 44px; padding: 0 0.75rem; }
+.setup-actions .btn-primary { min-height: 46px; margin-left: auto; }
+.setup-skip { justify-self: center; min-height: 44px; margin-top: 0.4rem; padding: 0 1rem; border: none; background: none; color: var(--text-mid); font: inherit; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dashboard-shell { align-items: flex-start; text-align: left; }
 @media (max-width: 900px) {
   .nav-notice { padding: 0 1.5rem; }

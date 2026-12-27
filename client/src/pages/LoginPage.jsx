@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import AuthPanel from '../components/AuthPanel.jsx';
 import Field from '../components/form/Field.jsx';
@@ -8,7 +8,7 @@ import GoogleSignIn from '../components/GoogleSignIn.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function LoginPage() {
-  const { signIn, user, status } = useAuth();
+  const { signIn, user, status, sessionNotice } = useAuth();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -17,20 +17,11 @@ export default function LoginPage() {
   const [error, setError] = useState(searchParams.get('error') === 'google_auth_failed'
     ? 'Google sign-in could not be completed. You can try again or sign in with email.'
     : '');
-  const [notice, setNotice] = useState(location.state?.notice || '');
-
-  // The notice is already on screen; drop it from history so a reload doesn't repeat it.
-  useEffect(() => {
-    if (!location.state?.notice) return;
-    const { notice: _shown, ...state } = location.state;
-    navigate(`${location.pathname}${location.search}`, { replace: true, state });
-  }, [location, navigate]);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setHasSubmitted(true);
     setError('');
-    setNotice('');
     setPending(true);
     const form = new FormData(event.currentTarget);
     try {
@@ -49,7 +40,7 @@ export default function LoginPage() {
   return (
     <AuthPanel title="Welcome back" description="Sign in to continue getting to know your rhythm."
       switchText="New to ADIRA?" switchLabel="Create an account" switchTo="/register">
-      <FormMessage type="success">{notice}</FormMessage>
+      <FormMessage type="success">{sessionNotice}</FormMessage>
       <FormMessage>{error}</FormMessage>
       <form className="auth-form" onSubmit={handleSubmit}>
         <Field id="login-email" label="Email" name="email" type="email" autoComplete="email" required />
