@@ -1,12 +1,52 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+
+const visitorLinks = [
+  { href: '/#period-tracking', label: 'Tracker' },
+  { href: '/#daily-logs', label: 'Symptoms' },
+  { href: '/#learn', label: 'Learn' },
+  { href: '/#community', label: 'Community' },
+];
+const memberLinks = [{ to: '/dashboard', label: 'Dashboard' }];
+
+function linksFor(user) {
+  if (!user) return visitorLinks;
+  return user.profile?.onboardingDone ? memberLinks : []; // nowhere else to go during setup
+}
 
 export default function SiteHeader() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const navRef = useRef(null);
+  const toggleRef = useRef(null);
+  const links = linksFor(user);
   const [notice, setNotice] = useState('');
   const [pending, setPending] = useState(false);
+
+  useEffect(() => { setMenuOpen(false); }, [location]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      toggleRef.current?.focus();
+    };
+    const closeOutside = (event) => {
+      if (!navRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('focusin', closeOutside);
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('focusin', closeOutside);
+    };
+  }, [menuOpen]);
 
   async function handleSignOut() {
     setPending(true);
@@ -27,17 +67,30 @@ export default function SiteHeader() {
 
   return (
     <>
-      <nav aria-label="Main navigation">
+      <nav aria-label="Main navigation" ref={navRef}>
         <Link to="/" className="logo" aria-label="Adira home">
           <span className="logo-moon" aria-hidden="true" />
           <span className="logo-text">Adira</span>
         </Link>
-        <ul className="nav-links">
-          <li><a href="/#period-tracking">Tracker</a></li>
-          <li><a href="/#daily-logs">Symptoms</a></li>
-          <li><a href="/#learn">Learn</a></li>
-          <li><a href="/#community">Community</a></li>
-        </ul>
+        {links.length > 0 && (
+          <>
+            <button className="nav-toggle" type="button" ref={toggleRef} aria-expanded={menuOpen}
+              aria-controls="main-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              onClick={() => setMenuOpen((open) => !open)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d={menuOpen ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} />
+              </svg>
+            </button>
+            <ul className={menuOpen ? 'nav-links nav-links-open' : 'nav-links'} id="main-menu">
+              {links.map(({ href, to, label }) => (
+                <li key={label}>
+                  {to ? <NavLink to={to}>{label}</NavLink>
+                    : <a href={href} onClick={() => setMenuOpen(false)}>{label}</a>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {user ? (
           <button className="nav-cta" type="button" onClick={handleSignOut} disabled={pending}>
             {pending ? 'Signing out…' : 'Sign out'}
