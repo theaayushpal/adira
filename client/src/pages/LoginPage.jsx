@@ -50,17 +50,16 @@ export default function LoginPage() {
   if (user && status === 'authenticated' && !hasSubmitted) return <Navigate to="/dashboard" replace />;
 
   return (
-    <AuthPanel title="Welcome back to Adira" description="Log in to continue getting to know your rhythm."
-      cardTitle="Log in to Adira" cardText="It’s good to see you again."
+    <AuthPanel title="Welcome back to Adira"
       footer={<>New to Adira? <Link to="/register" state={location.state}>Create an account</Link></>}>
       <FormMessage type="success">{sessionNotice}</FormMessage>
       <FormMessage>{error}</FormMessage>
-      <GoogleSignIn divider="or log in with email" />
+      <GoogleSignIn />
       <form className="auth-form" ref={formRef} onSubmit={handleSubmit} onChange={clearFieldError} noValidate>
         <Field id="login-email" icon="mail" label="Email address" name="email" type="email" autoComplete="email" required error={errors.email} />
         <PasswordField id="login-password" label="Password" name="password" autoComplete="current-password" required error={errors.password} />
         <Link className="auth-forgot" to="/forgot-password">Forgot password?</Link>
-        <SubmitButton className="auth-submit" pending={pending} pendingLabel="Logging in…">Log in</SubmitButton>
+        <SubmitButton className="auth-submit" pending={pending} pendingLabel="Signing in…">Sign in</SubmitButton>
       </form>
     </AuthPanel>
   );

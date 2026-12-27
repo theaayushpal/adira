@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isAuthPath } from '../lib/authPaths.js';
+import Logo from './Logo.jsx';
 
 const visitorLinks = [
   { href: '/#period-tracking', label: 'Tracker' },
@@ -8,7 +10,6 @@ const visitorLinks = [
   { href: '/#learn', label: 'Learn' },
   { href: '/#community', label: 'Community' },
 ];
-const authPaths = ['/login', '/register', '/forgot-password'];
 const memberLinks = [{ to: '/dashboard', label: 'Dashboard' }];
 
 function linksFor(user) {
@@ -66,8 +67,7 @@ export default function SiteHeader() {
     <>
       <nav aria-label="Main navigation" ref={navRef}>
         <Link to="/" className="logo" aria-label="Adira home">
-          <span className="logo-moon" aria-hidden="true" />
-          <span className="logo-text">Adira</span>
+          <Logo />
         </Link>
         {links.length > 0 && (
           <>
@@ -92,7 +92,7 @@ export default function SiteHeader() {
           <button className="nav-cta" type="button" onClick={handleSignOut} disabled={pending}>
             {pending ? 'Signing out…' : 'Sign out'}
           </button>
-        ) : authPaths.includes(location.pathname) ? (
+        ) : isAuthPath(location.pathname) ? (
           <div className="nav-auth">
             <Link className="nav-cta" to="/login" state={location.state}>Log in</Link>
             <Link className="nav-cta nav-cta-solid" to="/register" state={location.state}>Sign up</Link>

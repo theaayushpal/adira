@@ -38,6 +38,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const { errors, setErrors, clearFieldError, formRef } = useFieldErrors();
   const [passwordValue, setPasswordValue] = useState('');
+  const [showRules, setShowRules] = useState(false); // stays on once shown, so the form doesn't jump
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -75,17 +76,15 @@ export default function RegisterPage() {
 
   return (
     <AuthPanel title="Create your Adira account"
-      description="Track your period, understand your body, learn about menstrual health, and find your own rhythm."
-      cardTitle="Get started with Adira" cardText="Create your free account in less than a minute."
       footer={<>Already have an account? <Link to="/login" state={location.state}>Log in</Link></>}>
       <FormMessage>{error}</FormMessage>
-      <GoogleSignIn divider="or sign up with email" />
+      <GoogleSignIn />
       <form className="auth-form" ref={formRef} onSubmit={handleSubmit} onChange={clearFieldError} noValidate>
         <Field id="register-name" icon="user" label="Full name" name="name" type="text" autoComplete="name" maxLength="50" required error={errors.name} />
         <Field id="register-email" icon="mail" label="Email address" name="email" type="email" autoComplete="email" required error={errors.email} />
         <PasswordField id="register-password" label="Password" name="password" autoComplete="new-password" required
-          onChange={(event) => setPasswordValue(event.target.value)}
-          help={<PasswordRules password={passwordValue} />} error={errors.password} />
+          onChange={(event) => setPasswordValue(event.target.value)} onFocus={() => setShowRules(true)}
+          help={(showRules || errors.password) && <PasswordRules password={passwordValue} />} error={errors.password} />
         <PasswordField id="register-confirm" label="Confirm password" name="confirmPassword" autoComplete="new-password" required
           error={errors.confirmPassword} />
         <CheckboxField id="register-agree" name="agreed" required error={errors.agreed} label={(
