@@ -26,32 +26,30 @@ function CycleRing({ cycle }) {
 
 function CycleCard({ cycle }) {
   return (
-    <>
-      <div className="cycle-now">
-        <CycleRing cycle={cycle} />
-        <div>
-          <h2 className="icon-title"><Icon name={cycle.icon} size={26} />{cycle.title}</h2>
-          <p className="setup-text">{cycle.text}</p>
-          {cycle.late && (
-            <p className="setup-text">
-              Had a period since? <Link className="auth-inline-link" to="/period">Log your period</Link>.
-              If you’re worried, a health professional can help.
-            </p>
-          )}
-        </div>
+    <div className="cycle-now">
+      <div>
+        <h2 className="icon-title"><Icon name={cycle.icon} size={26} />{cycle.title}</h2>
+        <p className="setup-text">{cycle.text}</p>
+        {cycle.late && (
+          <p className="setup-text">
+            Had a period since? <Link className="auth-inline-link" to="/period">Log your period</Link>.
+            If you’re worried, a health professional can help.
+          </p>
+        )}
       </div>
+      <CycleRing cycle={cycle} />
       {cycle.facts.length > 0 && (
         <dl className="fact-cards">
           {cycle.facts.map(({ icon, label, value, note }) => (
             <div key={label}>
-              <Icon name={icon} size={32} />
+              <Icon name={icon} size={28} />
               <dt>{label}</dt>
               <dd>{value}<span>{note}</span></dd>
             </div>
           ))}
         </dl>
       )}
-    </>
+    </div>
   );
 }
 
@@ -91,7 +89,7 @@ function AtAGlance({ cycleLength, periodLength, cycles }) {
     { icon: 'repeat', value: cyclePattern(cycles), label: 'Cycle pattern' },
   ];
   return (
-    <section className="auth-card">
+    <section className="auth-card glance-card">
       <h2>This Cycle at a Glance</h2>
       <dl className="glance">
         {facts.map(({ icon, value, label }) => (
@@ -141,12 +139,9 @@ export default function DashboardPage() {
 
   return (
     <div className="dash">
-      <header className="dash-welcome">
-        <div className="page-intro">
-          <h1>Welcome back, {user.name.trim().split(/\s+/)[0]}.</h1>
-          <p>Track • Understand • Take care</p>
-        </div>
-        <img src={womanLineArt} alt="" width="204" height="232" />
+      <header className="page-intro">
+        <h1>Welcome back, {user.name.trim().split(/\s+/)[0]}.</h1>
+        <p>Track • Understand • Take care</p>
       </header>
       <FormMessage type="info">{reminderText(predictions, user.preferences)}</FormMessage>
 
@@ -168,21 +163,20 @@ export default function DashboardPage() {
             </>
           )}
         </section>
-        <section className="auth-card">
+        <section className="auth-card quick-card">
           <h2>Quick Actions</h2>
           <div className="quick-actions">
             <Link to="/symptoms"><Icon name="plus" size={26} />Log Symptoms<Icon name="chevronRight" /></Link>
             <Link to="/period"><Icon name="calendar" size={26} />Log Period<Icon name="chevronRight" /></Link>
           </div>
+          <img src={womanLineArt} alt="" width="204" height="232" />
         </section>
       </div>
 
-      <div className="dash-row">
-        {timeline && <CycleOverview timeline={timeline} source={cycle.source} />}
-        <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={predictions?.averagePeriodLength ?? periodLength} cycles={cycles} />
-      </div>
+      <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={predictions?.averagePeriodLength ?? periodLength} cycles={cycles} />
+      {timeline && <CycleOverview timeline={timeline} source={cycle.source} />}
 
-      <div className="dash-row dash-row-even">
+      <div className="dash-row">
         <PromoCard icon="book" title="ADIRA Learn" to="/learn" action="Explore Learn" art={<Books />}>
           Simple articles about periods, symptoms and your body. The first ones are coming soon.
         </PromoCard>
