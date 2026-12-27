@@ -22,8 +22,8 @@ const memberLinks = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/profile', label: 'Settings' },
 ];
-/** On small screens the sidebar is hidden, so its other pages join the header menu. */
-const smallScreenLinks = [...mainLinks, ...supportLinks].filter(({ to }) => !memberLinks.some((link) => link.to === to));
+/** On small screens the header menu replaces the sidebar, with the same pages in the same order. */
+const smallScreenLinks = [...mainLinks, ...supportLinks];
 
 function Bell({ preferences }) {
   const { predictions } = useCycle();
@@ -87,12 +87,12 @@ export default function SiteHeader() {
             </button>
             <ul className={menuOpen ? 'nav-links nav-links-open' : 'nav-links'} id="main-menu">
               {links.map(({ href, to, label }) => (
-                <li key={label}>
+                <li key={label} className={isMember ? 'wide-only' : undefined}>
                   {to ? <NavLink to={to}>{label}</NavLink>
                     : <a href={href} onClick={() => setMenuOpen(false)}>{label}</a>}
                 </li>
               ))}
-              {isMember && smallScreenLinks.map((link) => <li key={link.label} className="menu-only"><MemberLink {...link} /></li>)}
+              {isMember && smallScreenLinks.map((link) => <li key={`menu-${link.label}`} className="menu-only"><MemberLink {...link} /></li>)}
             </ul>
           </>
         )}
