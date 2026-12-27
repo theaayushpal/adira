@@ -11,7 +11,7 @@ import { FLOW_INTENSITY, CYCLE_PHASES, TIME_OF_DAY } from '../config/constants.j
  *  - phases are calculated server-side when endDate is set
  *  - cycleLength is calculated from the PREVIOUS cycle's startDate
  *  - periodLength is calculated from endDate - startDate
- *  - isRegular is flagged by the system based on deviation from average
+ *  - isRegular says whether the last 6 cycles up to this one were close in length
  */
 
 // ── Flow sub-schema ───────────────────────────────────────────────

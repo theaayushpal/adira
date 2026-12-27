@@ -4,6 +4,7 @@ import SymptomLog from '../models/SymptomLog.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
 import { assertNotLater } from './symptom.service.js';
+import { countedLengths, summariseLengths } from '../utils/cycleLengths.js';
 import {
   todayUTC,
   toMidnightUTC,
@@ -94,26 +95,30 @@ export const calculatePhases = (startDate, cycleLength, periodLength) => {
  * getAverages
  * Averages the user's last 6 cycles. A cycle's length is known once the next period
  * starts, so a period that is still going counts for that, but not for the period length.
- * A first cycle has no length yet, and a gap left by an unlogged period is not a real
- * length, so neither counts towards the cycle average. `count` is the finished periods.
+ * A first cycle has no length yet. See cycleLengths.js for which gaps count, and how.
+ * `uncounted` has the ids of the periods whose gap was left out; `count` is the finished periods.
  *
  * @param {string} userId
- * @returns {{ cycleLength: number|null, periodLength: number|null, count: number }}
+ * @returns {{ cycles: object, uncounted: object[], periodLength: number|null, count: number }}
  */
 const getAverages = async (userId) => {
   const recent = await CycleLog.find({ userId })
     .sort({ startDate: -1 })
     .limit(7) // 6 finished periods and one that is still going
     .select('endDate cycleLength periodLength');
+  const measured = recent.slice(0, 6).reverse(); // oldest first
+  const lengths  = measured.map((c) => c.cycleLength);
+  const isCounted = countedLengths(lengths);
   const ended = recent.filter((c) => c.endDate).slice(0, 6);
 
-  const average = (lengths) => (lengths.length > 0
-    ? Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length)
-    : null);
+  const periodLengths = ended.map((c) => c.periodLength).filter((length) => length != null);
 
   return {
-    cycleLength:  average(recent.slice(0, 6).map((c) => c.cycleLength).filter(isUsableLength)),
-    periodLength: average(ended.map((c) => c.periodLength).filter((length) => length != null)),
+    cycles:       summariseLengths(lengths),
+    uncounted:    measured.filter((c, index) => c.cycleLength != null && !isCounted[index]).map((c) => c._id),
+    periodLength: periodLengths.length > 0
+      ? Math.round(periodLengths.reduce((sum, length) => sum + length, 0) / periodLengths.length)
+      : null,
     count:        ended.length,
   };
 };
@@ -169,10 +174,6 @@ const validateObjectId = (id, label = 'ID') => {
 
 /** The longest period that can be logged, counted from its first day. */
 const MAX_DAYS_AFTER_START = 10;
-
-/** A gap outside the usual range most likely means a period was not logged, so it is not averaged. */
-const isUsableLength = (length) =>
-  length != null && length >= LIMITS.CYCLE_LENGTH_MIN && length <= LIMITS.CYCLE_LENGTH_MAX;
 
 const assertPeriodDates = (start, end, today) => {
   if (start > today) throw new ApiError(400, 'Start date cannot be in the future');
@@ -290,7 +291,7 @@ const findOwnCycle = async (userId, cycleId, action) => {
  */
 export const latestPeriodStart = (logged, stated) => {
   if (!logged || !stated) return logged ?? stated ?? null;
-  return stated > addDays(logged, LIMITS.PERIOD_LENGTH_MAX) ? stated : logged;
+  return stated > addDays(logged, MAX_DAYS_AFTER_START) ? stated : logged;
 };
 
 /**
@@ -301,28 +302,21 @@ export const latestPeriodStart = (logged, stated) => {
  */
 const recalculateHistory = async (userId) => {
   const cycles = await CycleLog.find({ userId }).sort({ startDate: 1 }).select('startDate endDate').lean();
-  const lengths = []; // usable cycle lengths so far, oldest first
-  let previousStart = null;
-  const updates = [];
+  const starts  = cycles.map(({ startDate }) => toMidnightUTC(startDate));
+  const lengths = starts.map((start, index) => (index > 0 ? daysBetween(starts[index - 1], start) : null));
+  const newestUpTo = (index) => lengths.slice(Math.max(0, index - 5), index + 1); // the 6 newest at that time
 
-  for (const { _id, startDate, endDate } of cycles) {
-    const start        = toMidnightUTC(startDate);
-    const cycleLength  = previousStart ? daysBetween(previousStart, start) : null;
-    const recent       = lengths.slice(-6);
-    const usable       = isUsableLength(cycleLength);
-    const isRegular    = usable && recent.length > 0
-      ? Math.abs(cycleLength - Math.round(recent.reduce((sum, length) => sum + length, 0) / recent.length)) < 7
-      : null;
-    const derived = { cycleLength, isRegular };
+  const updates = cycles.map(({ _id, endDate }, index) => {
+    const { average, isRegular } = summariseLengths(newestUpTo(index));
+    const derived = { cycleLength: lengths[index], isRegular };
     if (endDate) {
-      derived.periodLength = daysBetween(start, toMidnightUTC(endDate)) + 1; // inclusive
-      derived.phases = calculatePhases(start, usable ? cycleLength : 28, derived.periodLength); // 28 until there is a cycle to measure
+      derived.periodLength = daysBetween(starts[index], toMidnightUTC(endDate)) + 1; // inclusive
+      // The cycle that began with this period ends at the next one. Until then, or after a gap, use the average.
+      const hasNext = index + 1 < cycles.length && countedLengths(newestUpTo(index + 1)).at(-1);
+      derived.phases = calculatePhases(starts[index], hasNext ? lengths[index + 1] : average ?? 28, derived.periodLength);
     }
-
-    updates.push({ updateOne: { filter: { _id }, update: { $set: derived } } });
-    if (usable) lengths.push(cycleLength);
-    previousStart = start;
-  }
+    return { updateOne: { filter: { _id }, update: { $set: derived } } };
+  });
 
   if (updates.length > 0) await CycleLog.bulkWrite(updates);
   const user = await User.findById(userId).select('profile.statedPeriodDate');
@@ -570,10 +564,17 @@ export const getPredictions = async (userId, {
   const averages = await getAverages(userId);
 
   // Use logged averages if available, unless the user prefers their own numbers
-  const avgCycleLength  = (!useOwnLengths && averages.cycleLength) || cycleLength;
+  const avgCycleLength  = (!useOwnLengths && averages.cycles.average) || cycleLength;
   const avgPeriodLength = (!useOwnLengths && averages.periodLength) || periodLength;
   const { count } = averages;
-  const logged = { loggedCycleLength: averages.cycleLength, loggedPeriodLength: averages.periodLength, useOwnLengths };
+  const { isRegular, shortest, longest } = averages.cycles;
+  const logged = {
+    loggedCycleLength:  averages.cycles.average,
+    loggedPeriodLength: averages.periodLength,
+    isRegular,
+    uncountedCycles:    averages.uncounted,
+    useOwnLengths,
+  };
 
   // Get the most recent cycle to find the last period start date
   const lastCycle = await CycleLog.findOne({ userId })
@@ -587,12 +588,16 @@ export const getPredictions = async (userId, {
   if (knownStarts.length === 0) {
     return {
       nextPeriodDate:      null,
+      nextPeriodEarliest:  null,
+      nextPeriodLatest:    null,
       daysUntilNextPeriod: null,
       ovulationDate:       null,
       fertileWindowStart:  null,
       fertileWindowEnd:    null,
       currentPhase:        null,
       currentCycleDay:     null,
+      currentPeriodLength: null,
+      needsEndDate:        false,
       isLate:              false,
       daysLate:            0,
       averageCycleLength:  null,
@@ -604,12 +609,18 @@ export const getPredictions = async (userId, {
   }
 
   const lastStart = new Date(Math.max(...knownStarts));
+  // After flying west the calendar can be a day behind the logged start: that is still day 1
+  if (today < lastStart) today = lastStart;
 
   // Current cycle day (1-indexed)
   const currentCycleDay = daysBetween(lastStart, today) + 1;
 
   // Next period = last start + average cycle length
   const nextPeriodDate      = addDays(lastStart, avgCycleLength);
+  // Cycles that vary give a range instead of one exact day
+  const hasRange            = isRegular === false && !useOwnLengths;
+  const nextPeriodEarliest  = hasRange ? addDays(lastStart, shortest) : null;
+  const nextPeriodLatest    = hasRange ? addDays(lastStart, longest) : null;
   const isLate              = today > nextPeriodDate;
   const daysFromDue         = daysBetween(today, nextPeriodDate);
 
@@ -617,18 +628,22 @@ export const getPredictions = async (userId, {
   // (luteal phase is fixed at ~14 days)
   const ovulationDate    = addDays(lastStart, avgCycleLength - 14);
 
-  // Fertile window: 5 days before ovulation to 1 day after
-  const fertileWindowStart = addDays(ovulationDate, -5);
+  // Fertile window: 5 days before ovulation to 1 day after, inside this cycle.
+  // In short cycles it can overlap the period, which is real, so those days are kept.
+  const fertileWindowStart = addDays(lastStart, Math.max(0, avgCycleLength - 14 - 5));
   const fertileWindowEnd   = addDays(ovulationDate, 1);
 
   // Current phase. What was logged for this period comes before the usual length.
   const isLogged     = lastCycle && +toMidnightUTC(lastCycle.startDate) === +lastStart;
-  const isActive     = isLogged && !lastCycle.endDate && currentCycleDay <= MAX_DAYS_AFTER_START + 1;
+  const isOpen       = Boolean(isLogged && !lastCycle.endDate);
+  const isActive     = isOpen && currentCycleDay <= MAX_DAYS_AFTER_START + 1;
   const thisPeriod   = isLogged && lastCycle.endDate ? daysBetween(lastStart, lastCycle.endDate) + 1 : avgPeriodLength;
   const currentPhase = isActive ? 'menstrual' : determineCurrentPhase(today, lastStart, avgCycleLength, thisPeriod);
 
   return {
     nextPeriodDate,
+    nextPeriodEarliest,
+    nextPeriodLatest,
     daysUntilNextPeriod: isLate ? 0 : daysFromDue,
     isLate,
     daysLate:            isLate ? daysFromDue : 0,
@@ -637,6 +652,8 @@ export const getPredictions = async (userId, {
     fertileWindowEnd,
     currentPhase,
     currentCycleDay,
+    currentPeriodLength: thisPeriod,
+    needsEndDate:        isOpen && !isActive, // longer than a period can be, so its last day was not logged
     averageCycleLength:  avgCycleLength,
     averagePeriodLength: avgPeriodLength,
     basedOnCycles:       count,

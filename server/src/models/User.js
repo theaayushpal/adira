@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { USER_ROLES, THEMES, REMINDER_DAYS_OPTIONS, AVATAR_IDS } from '../config/constants.js';
+import { USER_ROLES, THEMES, REMINDER_DAYS_OPTIONS, AVATAR_IDS, LIMITS } from '../config/constants.js';
 
 /**
  * User Model
@@ -23,8 +23,8 @@ import { USER_ROLES, THEMES, REMINDER_DAYS_OPTIONS, AVATAR_IDS } from '../config
 const profileSchema = new mongoose.Schema(
   {
     dateOfBirth:    { type: Date,    default: null },
-    cycleLength:    { type: Number,  default: 28, min: 20, max: 45 },
-    periodLength:   { type: Number,  default: 5,  min: 2,  max: 10 },
+    cycleLength:    { type: Number,  default: 28, min: LIMITS.CYCLE_LENGTH_MIN, max: LIMITS.CYCLE_LENGTH_MAX },
+    periodLength:   { type: Number,  default: 5,  min: LIMITS.PERIOD_LENGTH_MIN, max: LIMITS.PERIOD_LENGTH_MAX },
     lastPeriodDate: { type: Date,    default: null },
     // The last period date the user typed in, kept because logged periods replace lastPeriodDate
     statedPeriodDate: { type: Date,  default: null },

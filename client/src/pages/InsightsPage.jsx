@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
 import ChoiceField from '../components/form/ChoiceField.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCycle } from '../context/CycleContext.jsx';
 import { api } from '../lib/api.js';
 import { days } from '../lib/cycle.js';
 import { LOGS_NEEDED, RANGES, cycleInsights, logDays, logsInRange, symptomBars, wellbeingFacts } from '../lib/insights.js';
@@ -57,10 +58,12 @@ function NeedsMore({ to, action, children }) {
 const averageText = (average) => (average === null ? 'No average yet' : `Average: ${days(average)}`);
 
 function CycleCards({ cycles: logged }) {
-  const { missing, cycles, periods } = cycleInsights(logged);
+  const { predictions } = useCycle();
+  const { missing, cycles, periods } = cycleInsights(logged, predictions);
+  const cycleNote = averageText(cycles.average) + (cycles.average === null ? '' : '. Newer cycles count more.');
   return (
     <div className="insight-row">
-      <Card icon="repeat" title="Cycle length" note={missing === 0 && averageText(cycles.average)}>
+      <Card icon="repeat" title="Cycle length" note={missing === 0 && predictions && cycleNote}>
         {missing > 0
           ? <NeedsMore to="/period" action="Log a period">Log {missing} more {missing === 1 ? 'period' : 'periods'} to see this.</NeedsMore>
           : <BarList bars={cycles.bars} />}

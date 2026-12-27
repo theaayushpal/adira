@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
+import ApiError from '../utils/ApiError.js';
 import ApiResponse from '../utils/ApiResponse.js';
 
 /**
@@ -21,8 +23,11 @@ const router = Router();
 // GET /api/v1/health
 // Public — no auth required.
 // Used by Render, UptimeRobot, or any deployment platform to confirm
-// the server is live and responding.
+// the server is live and can reach its database.
 router.get('/health', (req, res) => {
+  if (mongoose.connection.readyState !== mongoose.ConnectionStates.connected) {
+    throw new ApiError(503, 'The database is not connected');
+  }
   return ApiResponse.send(res, 200, 'Server is healthy', { status: 'OK' });
 });
 

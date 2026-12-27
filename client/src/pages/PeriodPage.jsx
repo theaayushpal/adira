@@ -13,7 +13,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCycle } from '../context/CycleContext.jsx';
 import { api } from '../lib/api.js';
 import { PERIOD_DAYS_AFTER_START, closePeriodQuestion, lastPeriodDay, markDays, periodStatus, pickDay } from '../lib/calendar.js';
-import { addDays, dateOnly, dateRangeError, days, describeCycle, isUsualLength, shortDate } from '../lib/cycle.js';
+import { addDays, dateOnly, dateRangeError, days, describeCycle, shortDate } from '../lib/cycle.js';
 import { BACKDATE_DAYS_MAX, localDate } from '../lib/onboarding.js';
 import { formatTime, localTime, longDate, timeError } from '../lib/symptoms.js';
 import usePages from '../lib/usePages.js';
@@ -69,9 +69,9 @@ function FlowPicker({ cycle, date, legend, onSaved }) {
   );
 }
 
-/** The cycle day and phase. A late or due period has no phase to show. */
+/** The cycle day and phase. A late, due or unfinished period has no phase to show. */
 function CycleFacts({ cycle }) {
-  const known = !cycle.late && !cycle.due;
+  const known = !cycle.late && !cycle.due && !cycle.needsEndDate;
   return (
     <dl className="cycle-facts">
       <div>
@@ -290,23 +290,25 @@ const startedAt = ({ time }) => `Started at ${formatTime(time)}`;
 /** For adding a period while another is still going. */
 const LogFinishedForm = (props) => <LogForm finished {...props} />;
 
-const describePeriod = (cycle) => ({
+const describePeriod = (uncounted = []) => (cycle) => ({
   icon: 'calendar',
   title: cycle.endDate ? rangeText(cycle.startDate, cycle.endDate) : `Started ${shortDate(cycle.startDate)}`,
   text: [
     cycle.endDate ? days(cycle.periodLength) : 'In progress',
     cycle.time && startedAt(cycle),
-    cycle.cycleLength && `${days(cycle.cycleLength)} since the one before${isUsualLength(cycle.cycleLength) ? '' : ' (not counted in your average)'}`,
+    cycle.cycleLength && `${days(cycle.cycleLength)} since the one before${uncounted.includes(cycle._id) ? ' (not counted in your average)' : ''}`,
   ].filter(Boolean).join(' · '),
   notes: cycle.notes,
 });
 
+const LISTED = 10; // periods shown at first
 const NOTHING = { date: null, range: null };
 
 export default function PeriodPage() {
   const { refreshUser } = useAuth();
   const { predictions } = useCycle();
-  const history = usePages('/cycles', 10);
+  const history = usePages('/cycles', 50); // the calendar needs every period of the last 6 months
+  const [listed, setListed] = useState(LISTED);
   const [picked, setPicked] = useState(NOTHING); // a logged day, or the days of a new period
   const [notice, setNotice] = useState({});
   const [question, setQuestion] = useState(null); // { text, answer }, while asking about a period close to another
@@ -314,6 +316,15 @@ export default function PeriodPage() {
   const today = localDate();
   const cycles = history.items ?? [];
   const active = cycles.find(({ endDate }) => !endDate);
+  const list = {
+    ...history,
+    items: history.items?.slice(0, listed),
+    hasMore: history.hasMore || cycles.length > listed,
+    loadMore: () => {
+      if (cycles.length < listed + LISTED && history.hasMore) history.loadMore();
+      setListed(listed + LISTED);
+    },
+  };
   const marks = markDays(cycles, predictions, today);
 
   async function confirmStart(start, ownId) {
@@ -357,7 +368,7 @@ export default function PeriodPage() {
             <StatusCard predictions={predictions} active={active} today={today} canStart={!active && marks[today]?.kind !== 'period'} notice={notice.status} onSaved={afterSave('status')} onFlow={afterFlow} />
           </div>
         )}
-        <HistoryCard title="Your periods" empty="Periods you log will appear here." list={history} describe={describePeriod}
+        <HistoryCard title="Your periods" empty="Periods you log will appear here." list={list} describe={describePeriod(predictions?.uncountedCycles)}
           path="/cycles" noun="period" deleteText="Delete this period and its flow? This can’t be undone. Your symptom logs stay."
           deletedText="Period deleted and your estimate is updated." EditForm={EditForm}
           addLabel="Log Period" AddForm={active ? LogFinishedForm : LogForm} hideMessage={Boolean(notice.status || notice.calendar)}

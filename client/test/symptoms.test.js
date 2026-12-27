@@ -24,9 +24,10 @@ test('the timeline places each part of a 28-day cycle', () => {
 });
 
 test('the cycle pattern waits for the server to judge it', () => {
-  assert.equal(cyclePattern([{ isRegular: null }]), 'Not enough data yet');
-  assert.equal(cyclePattern([{ isRegular: null }, { isRegular: true }]), 'Regular');
-  assert.equal(cyclePattern([{ isRegular: false }, { isRegular: true }]), 'Varies');
+  assert.equal(cyclePattern(null), 'Not enough data yet');
+  assert.equal(cyclePattern({ isRegular: null }), 'Not enough data yet');
+  assert.equal(cyclePattern({ isRegular: true }), 'Regular');
+  assert.equal(cyclePattern({ isRegular: false }), 'Varies');
 });
 
 test('dates outside the allowed range are explained', () => {

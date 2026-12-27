@@ -1,4 +1,4 @@
-import { addDays, dateOnly, days, isUsualLength, shortDate } from './cycle.js';
+import { addDays, dateOnly, days, shortDate } from './cycle.js';
 import { localDate } from './onboarding.js';
 import { SYMPTOMS, logTags, logValue } from './symptoms.js';
 
@@ -11,8 +11,10 @@ const average = (numbers) => (numbers.length ? numbers.reduce((sum, number) => s
 const oneDecimal = (number) => String(Math.round(number * 10) / 10);
 
 /** Cycle and period lengths from the newest cycles, oldest first. A period that is still going
- * already ends the cycle before it, so only its own length has to wait. */
-export function cycleInsights(cycles, locale) {
+ * already ends the cycle before it, so only its own length has to wait. The average and which gaps
+ * count come from the server's estimate, so this page always agrees with the dashboard. */
+export function cycleInsights(cycles, predictions, locale) {
+  const uncounted = predictions?.uncountedCycles ?? [];
   const ended = cycles.filter(({ endDate }) => endDate).slice(0, RECENT).reverse();
   const recent = cycles.slice(0, RECENT).reverse();
   const measured = recent.filter(({ cycleLength }) => cycleLength != null);
@@ -20,14 +22,14 @@ export function cycleInsights(cycles, locale) {
   return {
     missing: Math.max(0, PERIODS_NEEDED - recent.length),
     cycles: {
-      average: mean(measured.map(({ cycleLength }) => cycleLength).filter(isUsualLength)),
+      average: predictions?.loggedCycleLength ?? null,
       // A length is counted up to the next period, so its cycle began that many days earlier
       bars: measured.map(({ _id, startDate, cycleLength }) => ({
         key: _id,
         label: `From ${shortDate(addDays(dateOnly(startDate), -cycleLength), locale)}`,
         value: cycleLength,
         text: days(cycleLength),
-        note: isUsualLength(cycleLength) ? null : 'not counted',
+        note: uncounted.includes(_id) ? 'not counted' : null,
       })),
     },
     periods: {

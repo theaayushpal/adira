@@ -11,9 +11,9 @@ test('cycle lengths are oldest first, and a skipped month is shown but not avera
   const { missing, cycles, periods } = cycleInsights([
     { ...cycle('2026-07-01', 30), endDate: null }, // still going
     cycle('2026-06-01', 60, 4), cycle('2026-04-02', 30, 6), cycle('2026-03-03', 28), cycle('2026-02-03', null),
-  ], 'en-GB');
+  ], { loggedCycleLength: 29, uncountedCycles: ['2026-06-01'] }, 'en-GB');
   assert.equal(missing, 0);
-  assert.equal(cycles.average, 29);
+  assert.equal(cycles.average, 29); // the server's, so it matches the dashboard
   assert.deepEqual(cycles.bars.map(({ label, value, note }) => [label, value, note]),
     [['From 3 Feb', 28, null], ['From 3 Mar', 30, null], ['From 2 Apr', 60, 'not counted'], ['From 1 Jun', 30, null]]);
   assert.equal(periods.average, 5);

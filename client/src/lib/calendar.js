@@ -1,8 +1,9 @@
-import { addDays, dateOnly, days, shortDate } from './cycle.js';
-import { CYCLE_LENGTH } from './onboarding.js';
+import { addDays, dateOnly, days, possibleDates, shortDate } from './cycle.js';
 import { formatTime } from './symptoms.js';
 
 export const PERIOD_DAYS_AFTER_START = 10; // the longest period the server accepts
+
+const CLOSE_DAYS = 20; // periods nearer than this are unusual enough to ask about
 
 export const monthOf = (isoDate) => isoDate.slice(0, 7);
 
@@ -69,7 +70,7 @@ export function closePeriodQuestion(start, cycles, ownId, locale) {
     .map(({ startDate }) => ({ startDate, gap: (Date.parse(start) - Date.parse(dateOnly(startDate))) / 86_400_000 }))
     .sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap));
   const [nearest] = gaps;
-  if (!nearest || nearest.gap === 0 || Math.abs(nearest.gap) >= CYCLE_LENGTH.min) return null;
+  if (!nearest || nearest.gap === 0 || Math.abs(nearest.gap) >= CLOSE_DAYS) return null;
   return `This starts only ${days(Math.abs(nearest.gap))} ${nearest.gap > 0 ? 'after' : 'before'} your period of ${shortDate(nearest.startDate, locale)}. Save it as a separate period?`;
 }
 
@@ -77,7 +78,7 @@ export function closePeriodQuestion(start, cycles, ownId, locale) {
 export function periodStatus(predictions, active, today, locale) {
   if (active) {
     const start = dateOnly(active.startDate);
-    const day = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
+    const day = Math.max(1, (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1); // a day behind after flying west
     return day > PERIOD_DAYS_AFTER_START + 1
       ? { title: 'Has your period ended?', text: `It started on ${shortDate(start, locale)}. Tap its last day on the calendar.` }
       : { title: `Day ${day} of your period`, text: `Started on ${shortDate(start, locale)}${active.time ? ` at ${formatTime(active.time, locale)}` : ''}.` };
@@ -87,7 +88,8 @@ export function periodStatus(predictions, active, today, locale) {
   }
   const { nextPeriodDate, isLate, daysLate, daysUntilNextPeriod, currentCycleDay } = predictions;
   const due = shortDate(nextPeriodDate, locale);
-  if (isLate) return { title: `${days(daysLate)} later than estimated`, text: `We estimated ${due}. Estimates can be wrong, and cycles naturally vary.` };
+  const range = possibleDates(predictions, locale);
+  if (isLate) return { title: `${days(daysLate)} later than estimated`, text: `We estimated ${due}. ${range ? `Your cycles vary, so any day from ${range} would fit.` : 'Estimates can be wrong, and cycles naturally vary.'}` };
   if (daysUntilNextPeriod === 0) return { title: 'Period due today', text: 'This is an estimate. It can come earlier or later.' };
-  return { title: `Next period in ${days(daysUntilNextPeriod)}`, text: `Estimated for ${due}. You’re on cycle day ${currentCycleDay}.` };
+  return { title: `Next period in ${days(daysUntilNextPeriod)}`, text: `Estimated for ${due}.${range ? ` Your cycles vary, so it could be any day from ${range}.` : ''} You’re on cycle day ${currentCycleDay}.` };
 }

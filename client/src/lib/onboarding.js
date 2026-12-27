@@ -1,6 +1,6 @@
 /** Mirrors LIMITS in server/src/config/constants.js; the server has the final say. */
-export const CYCLE_LENGTH = { min: 20, max: 45, typical: 28 };
-export const PERIOD_LENGTH = { min: 2, max: 10, typical: 5 };
+export const CYCLE_LENGTH = { min: 15, max: 90, typical: 28 };
+export const PERIOD_LENGTH = { min: 1, max: 11, typical: 5 };
 export const BACKDATE_DAYS_MAX = 183; // 6 months, for periods and symptoms
 
 /** The user's own calendar date as YYYY-MM-DD, `days` from now. */

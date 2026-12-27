@@ -644,8 +644,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `name` | String | No | 2–50 chars |
 | `username` | String | No | 3–20 chars, alphanumeric + underscores only |
 | `dateOfBirth` | Date (ISO) | No | Cannot be in the future |
-| `cycleLength` | Number | No | Between 20 and 45 |
-| `periodLength` | Number | No | Between 2 and 10 |
+| `cycleLength` | Number | No | Between 15 and 90 |
+| `periodLength` | Number | No | Between 1 and 11 |
 | `lastPeriodDate` | Date (ISO) | No | Within the last 6 months. Refused once your latest period is a logged one |
 | `avatarId` | String | No | The profile picture: one of `AVATAR_IDS` in `server/src/config/constants.js` |
 | `useOwnLengths` | Boolean | No | `true`: estimates use `cycleLength` and `periodLength` even when logged periods have an average |
@@ -656,8 +656,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 |-------|------|
 | `username` | 3–20 characters. Only letters, numbers, underscores. Must be unique across all users. |
 | `dateOfBirth` | Valid ISO date. Must be in the past. User must be at least 13 years old. |
-| `cycleLength` | Integer between 20 and 45. |
-| `periodLength` | Integer between 2 and 10. Must be less than `cycleLength`. |
+| `cycleLength` | Integer between 15 and 90. |
+| `periodLength` | Integer between 1 and 11. Must be less than `cycleLength`. |
 
 **Success Response — `200 OK`**
 
@@ -827,7 +827,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 |-------|------|
 | `dateOfBirth` | User must be at least 13 years old. |
 | `lastPeriodDate` | Must not be in the future. Must not be more than 6 months (183 days) in the past. |
-| `cycleLength` | Integer between 20 and 45 if provided. |
+| `cycleLength` | Integer between 15 and 90 if provided. |
 
 **Success Response — `200 OK`**
 
@@ -1068,7 +1068,12 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `confidence` | `"high"` (3+ cycles logged), `"medium"` (2 cycles), `"low"` (1 cycle), `"none"` (no cycles) |
 | `basedOnCycles` | Number of completed cycles considered (up to 6) |
 | `currentPhase` | `menstrual` while a logged period is still going. `null` once the period is late, because the phase is no longer known |
-| `averageCycleLength`, `averagePeriodLength` | From the last 6 periods, or the profile when there are none or `useOwnLengths` is on. The logged averages are always in `loggedCycleLength` and `loggedPeriodLength` |
+| `averageCycleLength`, `averagePeriodLength` | From the last 6 periods, with newer cycles counting more, or the profile when there are none or `useOwnLengths` is on. The logged averages are always in `loggedCycleLength` and `loggedPeriodLength` |
+| `nextPeriodEarliest`, `nextPeriodLatest` | A range for cycles that vary by more than 7 days. `null` for regular cycles, too little data or `useOwnLengths` |
+| `isRegular` | Whether the longest and shortest counted cycles are within 7 days. `null` below 2 cycles |
+| `uncountedCycles` | Ids of recent periods whose gap was left out of the average |
+| `currentPeriodLength` | The real length of the latest period once it has ended, otherwise the average |
+| `needsEndDate` | `true` when the latest period started over 11 days ago and has no last day |
 | `isLate`, `daysLate` | Set when the predicted date has passed without a new cycle |
 | Starting point | The latest logged period, or `lastPeriodDate` from onboarding when nothing newer is logged |
 

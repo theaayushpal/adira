@@ -122,3 +122,9 @@ test('Community endpoints are switched off by default', async () => {
     assert.equal((await client.get(path)).status, 404);
   }
 });
+
+test('a password longer than the part that is checked is refused', async () => {
+  const register = (password) => new TestClient(app.baseUrl).register(`long${password.length}@example.com`, password);
+  assert.equal((await register(`Aa1${'x'.repeat(69)}`)).status, 201);
+  assert.equal((await register(`Aa1${'x'.repeat(70)}`)).status, 400);
+});

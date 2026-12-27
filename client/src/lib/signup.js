@@ -5,6 +5,8 @@ export const PASSWORD_RULES = [
   { label: 'One number', test: (password) => /[0-9]/.test(password) },
 ];
 
+const PASSWORD_BYTES_MAX = 72; // the server ignores anything longer
+
 export const emailError = (email) => {
   if (!email) return 'Enter your email address.';
   return /^\S+@\S+\.\S+$/.test(email) ? null : 'Enter a valid email address, like name@example.com.';
@@ -17,6 +19,9 @@ export function validateSignup({ name, email, password, confirmPassword, agreed 
   if (invalidEmail) errors.email = invalidEmail;
   if (!PASSWORD_RULES.every(({ test }) => test(password))) {
     errors.password = 'Choose a password that meets all three rules.';
+  }
+  if (new TextEncoder().encode(password).length > PASSWORD_BYTES_MAX) {
+    errors.password = `Choose a password of ${PASSWORD_BYTES_MAX} characters or fewer.`;
   }
   if (!confirmPassword) errors.confirmPassword = 'Enter your password again.';
   else if (password !== confirmPassword) errors.confirmPassword = 'The passwords do not match.';

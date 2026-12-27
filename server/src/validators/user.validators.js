@@ -22,7 +22,7 @@ import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
 const lastPeriodDateRule = () =>
   body('lastPeriodDate')
     .optional()
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Last period date must be a valid ISO 8601 date')
     .toDate()
     .custom((value, { req }) => {
@@ -62,7 +62,7 @@ export const updateProfileRules = [
 
   body('dateOfBirth')
     .optional()
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Date of birth must be a valid ISO 8601 date')
     .toDate()
     .custom((value) => {
@@ -175,7 +175,7 @@ export const onboardingRules = [
 
   body('dateOfBirth')
     .optional()
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Date of birth must be a valid ISO 8601 date')
     .toDate()
     .custom((value) => {

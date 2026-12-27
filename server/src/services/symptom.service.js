@@ -63,6 +63,14 @@ const findActiveCycleId = async (userId, date) => {
   return cycle ? cycle._id : null;
 };
 
+/** An answer counts even when it is 0 or false; only nothing, or an empty list, does not. */
+const assertNotEmpty = ({ physical, emotional, lifestyle }) => {
+  const answers = [physical, emotional, lifestyle].flatMap((group) => Object.values(group ?? {})).flat();
+  if (answers.every((answer) => answer == null || String(answer).trim() === '')) {
+    throw new ApiError(400, 'Choose at least one thing to save');
+  }
+};
+
 /** A log can't be for a time that hasn't happened yet. */
 export const assertNotLater = (date, time, now) => {
   if (+date === +now.today && time > now.time) throw new ApiError(400, 'This time hasn’t happened yet today');
@@ -136,17 +144,17 @@ export const createLog = async (userId, body, now) => {
   const date = body.date ? toMidnightUTC(body.date) : now.today;
   assertNotLater(date, time, now);
 
-  const cycleLogId = await findActiveCycleId(userId, date);
-
-  const log = await SymptomLog.create({
+  const log = new SymptomLog({
     userId,
     date,
     time,
-    cycleLogId,
     physical:  { ...physical, customSymptoms: physical?.customSymptoms ?? [] },
     emotional: emotional || {},
     lifestyle: lifestyle || {},
   });
+  assertNotEmpty(log.toObject());
+  log.cycleLogId = await findActiveCycleId(userId, date);
+  await log.save();
 
   return log.toObject();
 };
@@ -184,6 +192,8 @@ export const updateLog = async (userId, logId, body, now) => {
   if (Object.keys(setPayload).length === 0) {
     return log.toObject();
   }
+
+  if (body.physical || body.emotional || body.lifestyle) assertNotEmpty(log.set(setPayload).toObject());
 
   const updated = await SymptomLog.findByIdAndUpdate(
     logId,

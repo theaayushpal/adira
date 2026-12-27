@@ -169,13 +169,13 @@ export const historyRules = [
 
   query('startDate')
     .optional()
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('startDate must be a valid ISO 8601 date')
     .toDate(),
 
   query('endDate')
     .optional()
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('endDate must be a valid ISO 8601 date')
     .toDate(),
 

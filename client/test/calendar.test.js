@@ -54,6 +54,7 @@ test('the headline follows the period and the estimate', () => {
   const title = (estimate, active) => periodStatus(estimate, active, '2026-12-27', 'en-GB').title;
   assert.equal(title(predictions, cycle('2026-12-25', null)), 'Day 3 of your period');
   assert.equal(title(predictions, cycle('2026-12-10', null)), 'Has your period ended?');
+  assert.equal(title(predictions, cycle('2026-12-28', null)), 'Day 1 of your period'); // the calendar went back a day
   assert.equal(title(null), 'Log your first period');
   assert.equal(title(predictions), 'Next period in 4 days');
   assert.equal(title({ ...predictions, daysUntilNextPeriod: 0 }), 'Period due today');

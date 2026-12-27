@@ -84,3 +84,16 @@ test('requests send the browser time zone, and PATCH and DELETE use CSRF', () =>
   assert.equal((await api.patch('/users/me', { name: 'Person' })).data.method, 'PATCH');
   assert.equal((await api.delete('/symptoms/1')).data.method, 'DELETE');
 }));
+
+test('a save that meets another tab is tried once more, and only once', async () => {
+  const run = async (failures) => {
+    let writes = 0;
+    await withFetch(async (url) => {
+      if (String(url).endsWith('/auth/csrf-token')) return jsonResponse(200, { success: true, data: { csrfToken: 'token' } });
+      writes += 1;
+      return writes <= failures ? jsonResponse(403, { success: false, message: 'CSRF validation failed' }) : jsonResponse(201, { success: true });
+    }, () => api.post('/symptoms', {}).catch(() => {}));
+    return writes;
+  };
+  assert.deepEqual([await run(0), await run(1), await run(5)], [1, 2, 2]);
+});

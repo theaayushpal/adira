@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import womanLineArt from '../assets/woman-line-art.svg';
 import AiBadge from '../components/AiBadge.jsx';
@@ -9,7 +8,6 @@ import SectionHeading from '../components/SectionHeading.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCycle } from '../context/CycleContext.jsx';
-import { api } from '../lib/api.js';
 import { cyclePattern, cycleTimeline, days, describeCycle, reminderText } from '../lib/cycle.js';
 
 function CycleRing({ cycle }) {
@@ -31,7 +29,9 @@ function CycleCard({ cycle }) {
       <div>
         <h2 className="icon-title"><Icon name={cycle.icon} size={26} />{cycle.title}</h2>
         <p className="setup-text">{cycle.text}</p>
-        {cycle.late && (
+        {cycle.needsEndDate ? (
+          <p className="setup-text"><Link className="auth-inline-link" to="/period">Add its last day</Link> to keep your estimate right.</p>
+        ) : cycle.late && (
           <p className="setup-text">
             Had a period since? <Link className="auth-inline-link" to="/period">Log your period</Link>.
             If you’re worried, a health professional can help.
@@ -83,11 +83,11 @@ function CycleOverview({ timeline, source }) {
   );
 }
 
-function AtAGlance({ cycleLength, periodLength, cycles }) {
+function AtAGlance({ cycleLength, periodLength, pattern }) {
   const facts = [
     { icon: 'calendar', value: days(cycleLength), label: 'Cycle length' },
     { icon: 'drop', value: days(periodLength), label: 'Period length' },
-    { icon: 'repeat', value: cyclePattern(cycles), label: 'Cycle pattern' },
+    { icon: 'repeat', value: pattern, label: 'Cycle pattern' },
   ];
   return (
     <section className="auth-card glance-card">
@@ -114,26 +114,9 @@ function PromoCard({ icon, title, badge, to, action, art, children }) {
   );
 }
 
-/** Recent cycles, for the cycle pattern. The page still works if they cannot load. */
-function useRecentCycles() {
-  const { withSession } = useAuth();
-  const [cycles, setCycles] = useState([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    withSession(() => api.get('/cycles?limit=6', { signal: controller.signal }))
-      .then(({ data }) => { if (!controller.signal.aborted) setCycles(data.items); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [withSession]);
-
-  return cycles;
-}
-
 export default function DashboardPage() {
   const { user } = useAuth();
   const { predictions, error, reload } = useCycle();
-  const cycles = useRecentCycles();
   const { cycleLength, periodLength } = user.profile;
   const cycle = describeCycle(predictions);
   const timeline = cycleTimeline(predictions);
@@ -174,7 +157,7 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={predictions?.averagePeriodLength ?? periodLength} cycles={cycles} />
+      <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={predictions?.averagePeriodLength ?? periodLength} pattern={cyclePattern(predictions)} />
       {timeline && <CycleOverview timeline={timeline} source={cycle.source} />}
 
       <div className="dash-row">

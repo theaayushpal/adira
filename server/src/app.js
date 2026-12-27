@@ -10,6 +10,7 @@ import router from './routes/index.js';
 import logger from './utils/logger.js';
 import configurePassport from './config/passport.js';
 import requireCsrf from './middlewares/requireCsrf.js';
+import serveWebsite from './middlewares/website.js';
 import requestContext from './middlewares/requestContext.js';
 import ApiError from './utils/ApiError.js';
 
@@ -43,6 +44,9 @@ configurePassport();
 // Sets secure HTTP response headers.
 // Protects against XSS, clickjacking, MIME sniffing, and more.
 app.use(helmet());
+
+// The built website, when it shares this address. Its files do not use up the API's rate limit.
+if (process.env.SERVE_CLIENT === 'true') app.use(serveWebsite());
 
 // ── 2. CORS ───────────────────────────────────────────────────────
 // Only allow requests from the React client origin defined in .env.

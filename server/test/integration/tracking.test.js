@@ -499,17 +499,96 @@ test('the old one-log-per-day rule can be removed without losing logs', async ()
   await SymptomLog.collection.deleteMany({}); // other tests added several logs a day
   await SymptomLog.collection.createIndex({ userId: 1, date: 1 }, { unique: true });
   const client = await newUser();
-  assert.equal((await client.post('/symptoms', {})).status, 201);
-  assert.equal((await client.post('/symptoms', {})).status, 409);
+  assert.equal((await client.post('/symptoms', { physical: { cramps: 1 } })).status, 201);
+  assert.equal((await client.post('/symptoms', { physical: { cramps: 1 } })).status, 409);
   assert.match(await removeOneLogPerDayRule(false), /still there/);
   assert.match(await removeOneLogPerDayRule(true), /1 before, 1 after/);
-  assert.equal((await client.post('/symptoms', {})).status, 201);
+  assert.equal((await client.post('/symptoms', { physical: { cramps: 1 } })).status, 201);
   assert.match(await removeOneLogPerDayRule(true), /Nothing to do/);
 });
 
-test('a symptom log can be created with no body', async () => {
+test('an entry needs at least one answer, also after an edit', async () => {
   const client = await newUser();
-  assert.equal((await client.post('/symptoms')).status, 201);
+  for (const body of [undefined, { date: isoDay() }, { physical: { cramps: null, customSymptoms: ['', ' '] }, emotional: { notes: ' ' } }]) {
+    assert.equal((await client.post('/symptoms', body)).status, 400);
+  }
+  const { _id } = (await client.post('/symptoms', { physical: { cramps: 0 } })).body.data.log;
+  assert.equal((await client.patch(`/symptoms/${_id}`, { physical: { cramps: null } })).status, 400);
+  assert.equal((await client.patch(`/symptoms/${_id}`, { physical: { cramps: null }, lifestyle: { sleep: 7 } })).status, 200);
+  assert.equal((await client.patch(`/symptoms/${_id}`, { time: '00:00' })).status, 200);
+});
+
+// ── Unusual cycles ───────────────────────────────────────────────
+
+const withPeriods = async (starts, length = 5) => {
+  const client = await newUser();
+  for (const start of starts) assert.equal((await logPeriod(client, start, start + length - 1)).periodLength, length);
+  return client;
+};
+
+test('cycles far outside the usual range are used when they are steady', async () => {
+  const long = await predictions(await withPeriods([-110, -60, -10]));
+  assert.deepEqual([long.averageCycleLength, day(long.nextPeriodDate), long.isLate, long.uncountedCycles], [50, isoDay(40), false, []]);
+  const short = await predictions(await withPeriods([-58, -40, -22, -4]));
+  assert.deepEqual([short.averageCycleLength, day(short.nextPeriodDate), day(short.fertileWindowStart)], [18, isoDay(14), isoDay(-4)]);
+});
+
+test('one forgotten period is left out of the average', async () => {
+  const client = await withPeriods([-90, -69, -48, -6]);
+  const p = await predictions(client);
+  assert.deepEqual([p.averageCycleLength, day(p.nextPeriodDate), p.isRegular], [21, isoDay(15), true]);
+  assert.deepEqual(p.uncountedCycles, [(await client.get('/cycles')).body.data.items[0]._id]);
+});
+
+test('cycles that vary get a range, unless the user chose their own length', async () => {
+  const client = await withPeriods([-150, -127, -91, -64, -40, -9]); // 23, 36, 27, 24, 31
+  const p = await predictions(client);
+  assert.deepEqual([p.isRegular, day(p.nextPeriodEarliest), day(p.nextPeriodLatest)], [false, isoDay(14), isoDay(27)]);
+  await client.patch('/users/me', { cycleLength: 28, periodLength: 5, useOwnLengths: true });
+  assert.equal((await predictions(client)).nextPeriodEarliest, null);
+});
+
+test('stored phases belong to the cycle that starts with that period', async () => {
+  const client = await withPeriods([-75, -47, -12]); // 28, then 35
+  const middle = (await client.get('/cycles')).body.data.items[1];
+  assert.equal(day(middle.phases.ovulation.start), isoDay(-26)); // 14 days before the next period
+});
+
+test('this period keeps its own length, and an unfinished one asks for its end', async () => {
+  const early = await withPeriods([-64, -36], 7);
+  await logPeriod(early, -8, -6);
+  const p = await predictions(early);
+  assert.deepEqual([p.averagePeriodLength, p.currentPeriodLength, p.needsEndDate], [6, 3, false]);
+  const open = await newUser();
+  const cycle = await addCycle(open, -10, null);
+  assert.equal((await predictions(open)).needsEndDate, false);
+  await CycleLog.updateOne({ _id: cycle._id }, { startDate: isoDay(-11) });
+  assert.equal((await predictions(open)).needsEndDate, true);
+});
+
+test('Settings accepts every length that can be logged', async () => {
+  const client = await newUser();
+  for (const [cycleLength, periodLength, status] of [[15, 1, 200], [90, 11, 200], [14, 5, 400], [91, 5, 400], [28, 12, 400], [28, 0, 400]]) {
+    assert.equal((await client.patch('/users/me', { cycleLength, periodLength })).status, status, `${cycleLength}/${periodLength}`);
+  }
+});
+
+test('a day that is not on the calendar is refused', async () => {
+  const client = await newUser();
+  const year = new Date().getUTCFullYear();
+  for (const startDate of [`${year}-02-30`, `${year}-11-31`, `${year - 1}-11-31`]) {
+    const { status, body } = await client.post('/cycles', { startDate });
+    assert.equal(status, 400);
+    assert.match(body.errors[0].message, /valid ISO 8601/);
+  }
+});
+
+test('a period logged east of the date line is on day 1 when viewed west of it', async () => {
+  const { getPredictions } = await import('../../src/services/period.service.js');
+  const client = await newUser();
+  await addCycle(client, 0, null);
+  const p = await getPredictions(client.userId, { today: new Date(isoDay(-1)) });
+  assert.deepEqual([p.currentCycleDay, p.daysUntilNextPeriod, p.currentPhase], [1, 28, 'menstrual']);
 });
 
 // ── Local dates ──────────────────────────────────────────────────
@@ -525,7 +604,7 @@ test("'today' follows the user's time zone", async () => {
     const cycle = await client.post('/cycles', { startDate: today });
     assert.equal(cycle.status, 201, JSON.stringify(cycle.body));
     assert.equal((await predictions(client)).currentCycleDay, 1);
-    assert.equal(day((await client.post('/symptoms', {})).body.data.log.date), today);
+    assert.equal(day((await client.post('/symptoms', { physical: { cramps: 1 } })).body.data.log.date), today);
   }
 });
 

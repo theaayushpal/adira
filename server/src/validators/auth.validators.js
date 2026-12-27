@@ -39,7 +39,9 @@ export const registerRules = [
     .matches(/[A-Z]/)
     .withMessage('Password must contain at least one uppercase letter')
     .matches(/[0-9]/)
-    .withMessage('Password must contain at least one number'),
+    .withMessage('Password must contain at least one number')
+    .custom((value) => Buffer.byteLength(String(value)) <= LIMITS.PASSWORD_BYTES_MAX)
+    .withMessage(`Password must be ${LIMITS.PASSWORD_BYTES_MAX} characters or fewer`),
 ];
 
 // ── Login rules ───────────────────────────────────────────────────

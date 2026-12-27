@@ -1,5 +1,7 @@
 import { CYCLE_LENGTH, PERIOD_LENGTH, formatDate, lastPeriodError, wholeNumberError } from './onboarding.js';
 
+const DAY = 86_400_000;
+
 const PHASES = {
   menstrual: { name: 'Period', icon: 'drop' },
   follicular: { name: 'Follicular phase', icon: 'repeat', text: 'Your body is getting ready to release an egg.' },
@@ -14,12 +16,30 @@ const shortDates = (locale) => new Intl.DateTimeFormat(locale, { dateStyle: 'med
 
 export const days = (count) => `${count} ${count === 1 ? 'day' : 'days'}`;
 
-/** A gap outside the usual range is most likely a period that was not logged. */
-export const isUsualLength = (length) => length >= CYCLE_LENGTH.min && length <= CYCLE_LENGTH.max;
-
 const inDays = (count) => {
   if (count === 0) return 'today';
   return count === 1 ? 'tomorrow' : `in ${days(count)}`;
+};
+
+/** Says honestly where the estimate comes from. One logged period gives a start, but no cycle length yet. */
+function estimateSource({ basedOnCycles, loggedCycleLength, useOwnLengths, averageCycleLength }) {
+  if (basedOnCycles === 0) return `Estimated from the details you entered and a ${averageCycleLength}-day cycle.`;
+  if (useOwnLengths) return 'Estimated from the periods you have logged and the lengths you set in Settings.';
+  if (!loggedCycleLength) return `Estimated from your last period and a ${averageCycleLength}-day cycle, until you have logged enough periods for your own average.`;
+  return 'Estimated from the periods you have logged. Newer cycles count more.';
+}
+
+/** The days the next period can start on, for cycles that vary. Null for regular ones, or once those days are over. */
+export function possibleDates({ nextPeriodDate, nextPeriodEarliest, nextPeriodLatest, daysLate }, locale) {
+  if (!nextPeriodEarliest || daysLate * DAY > new Date(nextPeriodLatest) - new Date(nextPeriodDate)) return null;
+  return shortDates(locale).formatRange(new Date(nextPeriodEarliest), new Date(nextPeriodLatest));
+}
+
+const unended = {
+  icon: 'calendar',
+  title: 'Has your period ended?',
+  text: 'It started more than 11 days ago and has no last day.',
+  needsEndDate: true,
 };
 
 /** Turns the API's predictions into dashboard text, or null when there is no date to count from. */
@@ -27,11 +47,10 @@ export function describeCycle(predictions, locale) {
   if (!predictions?.nextPeriodDate) return null;
   const {
     currentCycleDay, averageCycleLength, isLate, daysLate, daysUntilNextPeriod, nextPeriodDate,
-    fertileWindowStart, fertileWindowEnd, currentPhase, basedOnCycles,
+    fertileWindowStart, fertileWindowEnd, currentPhase, needsEndDate = false,
   } = predictions;
-  const source = basedOnCycles > 0
-    ? `Estimated from the periods you have logged${predictions.useOwnLengths ? ' and the lengths you set in Settings' : ''}.`
-    : `Estimated from the details you entered and a ${averageCycleLength}-day cycle.`;
+  const source = estimateSource(predictions);
+  const range = possibleDates(predictions, locale);
 
   if (isLate) {
     return {
@@ -41,8 +60,10 @@ export function describeCycle(predictions, locale) {
       progress: 1,
       icon: 'calendar',
       title: 'Later than estimated',
-      text: `We estimated your period for ${formatDate(dateOnly(nextPeriodDate), locale)}, ${days(daysLate)} ago. Estimates can be wrong, and cycles naturally vary.`,
+      text: `We estimated your period for ${formatDate(dateOnly(nextPeriodDate), locale)}, ${days(daysLate)} ago. `
+        + (range ? `Your cycles vary, so any day from ${range} would fit.` : 'Estimates can be wrong, and cycles naturally vary.'),
       late: true,
+      ...(needsEndDate && unended),
       facts: [],
       source,
     };
@@ -52,6 +73,9 @@ export function describeCycle(predictions, locale) {
   const phase = due
     ? { name: 'Period due today', icon: 'calendar', text: 'This is an estimate. Your period can come earlier or later.' }
     : PHASES[currentPhase];
+  // Real in short cycles: the fertile days can begin before the period is over
+  const overlapsPeriod = dateOnly(fertileWindowStart)
+    < addDays(dateOnly(nextPeriodDate), (predictions.currentPeriodLength ?? 0) - averageCycleLength);
   const bleeding = !due && currentPhase === 'menstrual';
   // The words in the dashboard circle
   let ring = { value: daysUntilNextPeriod, after: `${daysUntilNextPeriod === 1 ? 'day' : 'days'} to go` };
@@ -69,20 +93,24 @@ export function describeCycle(predictions, locale) {
       : phase?.text ?? '',
     late: false,
     due,
+    ...(needsEndDate && unended),
     facts: [
-      { icon: 'calendar', label: 'Next expected period', value: shortDates(locale).format(new Date(nextPeriodDate)), note: inDays(daysUntilNextPeriod) },
+      {
+        icon: 'calendar',
+        label: 'Next expected period',
+        value: range ?? shortDates(locale).format(new Date(nextPeriodDate)),
+        note: range ? `most likely ${shortDate(nextPeriodDate, locale)}` : inDays(daysUntilNextPeriod),
+      },
       {
         icon: 'target',
         label: 'Fertile window',
         value: shortDates(locale).formatRange(new Date(fertileWindowStart), new Date(fertileWindowEnd)),
-        note: 'this cycle',
+        note: overlapsPeriod ? 'can overlap your period' : 'this cycle',
       },
     ],
     source,
   };
 }
-
-const DAY = 86_400_000;
 
 /** Moves a YYYY-MM-DD date by a number of days. */
 export const addDays = (isoDate, count) => new Date(Date.parse(isoDate) + count * DAY).toISOString().slice(0, 10);
@@ -103,7 +131,7 @@ export function cycleTimeline(predictions, locale) {
   const { nextPeriodDate, averageCycleLength, isLate, currentCycleDay, ovulationDate, fertileWindowStart, fertileWindowEnd } = predictions;
   const length = isLate ? currentCycleDay : averageCycleLength;
   // A period that is still going can already be longer than usual
-  const periodLength = Math.max(predictions.averagePeriodLength, predictions.currentPhase === 'menstrual' ? currentCycleDay : 0);
+  const periodLength = Math.max(predictions.currentPeriodLength ?? predictions.averagePeriodLength, predictions.currentPhase === 'menstrual' ? currentCycleDay : 0);
   const start = addDays(dateOnly(nextPeriodDate), -averageCycleLength);
   const end = addDays(start, length - 1);
   const offset = (value) => (Date.parse(dateOnly(value)) - Date.parse(start)) / DAY;
@@ -120,11 +148,10 @@ export function cycleTimeline(predictions, locale) {
   };
 }
 
-/** The server judges regularity once there are earlier cycles to compare with. */
-export function cyclePattern(cycles) {
-  const latest = cycles.find(({ isRegular }) => typeof isRegular === 'boolean');
-  if (!latest) return 'Not enough data yet';
-  return latest.isRegular ? 'Regular' : 'Varies';
+/** The server compares the longest and shortest recent cycles once there are 2. */
+export function cyclePattern(predictions) {
+  if (typeof predictions?.isRegular !== 'boolean') return 'Not enough data yet';
+  return predictions.isRegular ? 'Regular' : 'Varies';
 }
 
 /** The on-screen reminder, shown only inside the number of days the user chose. */
@@ -141,7 +168,7 @@ export function usedLengths(profile, predictions) {
   const own = { cycleLength: profile.cycleLength, periodLength: profile.periodLength };
   const logged = {
     cycleLength: loggedCycleLength ?? own.cycleLength,
-    periodLength: Math.min(loggedPeriodLength ?? own.periodLength, PERIOD_LENGTH.max),
+    periodLength: loggedPeriodLength ?? own.periodLength,
   };
   return { hasAverage, logged, used: hasAverage && !profile.useOwnLengths ? logged : own };
 }

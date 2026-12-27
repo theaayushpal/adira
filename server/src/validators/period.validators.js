@@ -32,14 +32,14 @@ export const dateparamRules = [
   param('date')
     .notEmpty()
     .withMessage('Date parameter is required')
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Date must be a valid ISO 8601 date'),
 ];
 
 // ── Reusable: optional endDate ────────────────────────────────────
 const endDateRule = body('endDate')
   .optional()
-  .isISO8601()
+  .isISO8601({ strict: true })
   .withMessage('End date must be a valid ISO 8601 date (e.g. 2026-07-09)')
   .toDate()
   .custom((value, { req }) => {
@@ -54,7 +54,7 @@ const endDateRule = body('endDate')
 export const startCycleRules = [
   body('startDate')
     .optional() // defaults to today in service if not provided
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Start date must be a valid ISO 8601 date (e.g. 2026-07-04)')
     .toDate()
     .custom((value, { req }) => {
@@ -83,7 +83,7 @@ export const updateCycleRules = [
 
   body('startDate')
     .optional()
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Start date must be a valid ISO 8601 date (e.g. 2026-07-04)')
     .toDate()
     .custom((value, { req }) => {
@@ -121,7 +121,7 @@ export const logFlowRules = [
   body('date')
     .notEmpty()
     .withMessage('Date is required')
-    .isISO8601()
+    .isISO8601({ strict: true })
     .withMessage('Date must be a valid ISO 8601 date')
     .toDate()
     .custom((value, { req }) => {

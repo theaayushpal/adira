@@ -29,9 +29,9 @@ test('last period accepts today to 6 months ago, or not remembered', () => {
 test('lengths must be whole numbers in range unless not known', () => {
   const errors = (cycleLength, periodLength, lengthsUnknown = false) =>
     Object.keys(validateStep('cycle', { ...initialAnswers, cycleLength, periodLength, lengthsUnknown }));
-  assert.deepEqual(errors('20', '10'), []);
-  assert.deepEqual(errors('45', '2'), []);
-  assert.deepEqual(errors('19', '11'), ['cycleLength', 'periodLength']);
+  assert.deepEqual(errors('15', '11'), []);
+  assert.deepEqual(errors('90', '1'), []);
+  assert.deepEqual(errors('14', '12'), ['cycleLength', 'periodLength']);
   assert.deepEqual(errors('28.5', ''), ['cycleLength', 'periodLength']);
   assert.deepEqual(errors('', '', true), []);
 });

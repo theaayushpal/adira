@@ -15,6 +15,9 @@ test('each problem is reported on its own field', () => {
   for (const password of ['Short1', 'nouppercase1', 'NoNumbers']) {
     assert.deepEqual(invalidFields({ password, confirmPassword: password }), ['password'], password);
   }
+  for (const [password, fields] of [[`Aa1${'x'.repeat(69)}`, []], [`Aa1${'x'.repeat(70)}`, ['password']]]) {
+    assert.deepEqual(invalidFields({ password, confirmPassword: password }), fields);
+  }
   assert.deepEqual(invalidFields({ confirmPassword: 'Password2' }), ['confirmPassword']);
   assert.deepEqual(invalidFields({ agreed: false }), ['agreed']);
 });

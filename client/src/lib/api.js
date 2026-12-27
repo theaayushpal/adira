@@ -7,13 +7,17 @@ export class ApiError extends Error {
   }
 }
 
+// A built site shares its address with the API, so the sign-in cookie works. See SERVE_CLIENT on the server.
+const defaultBase = import.meta.env?.PROD ? '/api/v1' : 'http://localhost:5000/api/v1';
 const configuredBase = import.meta.env?.VITE_API_BASE_URL?.trim();
-export const API_BASE_URL = (configuredBase || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
+export const API_BASE_URL = (configuredBase || defaultBase).replace(/\/+$/, '');
 
 export const apiUrl = (path) => `${API_BASE_URL}/${String(path).replace(/^\/+/, '')}`;
 
 // The server uses this to work out the user's own calendar date for 'today'.
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const CSRF_FAILED = 'CSRF validation failed'; // the server's words
 
 let csrfToken = null;
 
@@ -56,7 +60,17 @@ export function clearCsrfToken() {
   csrfToken = null;
 }
 
-export async function apiRequest(path, { method = 'GET', body, headers = {}, signal } = {}) {
+export async function apiRequest(path, options = {}) {
+  try {
+    return await send(path, options);
+  } catch (error) {
+    // Another tab saving at the same moment replaced the CSRF token. Nothing was saved, so try once more.
+    if (error.status === 403 && error.message === CSRF_FAILED) return send(path, options);
+    throw error;
+  }
+}
+
+async function send(path, { method = 'GET', body, headers = {}, signal } = {}) {
   const verb = method.toUpperCase();
   const isWrite = !['GET', 'HEAD', 'OPTIONS'].includes(verb);
   let token = null;

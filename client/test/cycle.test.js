@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changedCycleDetails, cycleDetailErrors, describeCycle, reminderText, usedLengths } from '../src/lib/cycle.js';
+import { changedCycleDetails, cycleDetailErrors, cycleTimeline, describeCycle, reminderText, usedLengths } from '../src/lib/cycle.js';
 
 const predictions = {
   nextPeriodDate: '2026-03-20T00:00:00.000Z', daysUntilNextPeriod: 3, isLate: false, daysLate: 0,
@@ -18,7 +18,34 @@ test('a normal cycle shows the phase, next period and where the estimate comes f
   assert.equal(cycle.title, 'Luteal phase');
   assert.deepEqual(cycle.facts[0], { icon: 'calendar', label: 'Next expected period', value: '20 Mar 2026', note: 'in 3 days' });
   assert.match(cycle.source, /details you entered/);
-  assert.match(describeCycle({ ...predictions, basedOnCycles: 2 }).source, /logged/);
+  const source = (changes) => describeCycle({ ...predictions, ...changes }).source;
+  assert.match(source({ basedOnCycles: 2, loggedCycleLength: 28 }), /from the periods you have logged/);
+  assert.match(source({ basedOnCycles: 1, loggedCycleLength: null }), /last period and a 28-day cycle/); // no cycle measured yet
+  assert.match(source({ basedOnCycles: 1, loggedCycleLength: null, useOwnLengths: true }), /Settings/);
+});
+
+test('cycles that vary show a range of dates, until those dates are over', () => {
+  const varied = { ...predictions, nextPeriodEarliest: '2026-03-15T00:00:00.000Z', nextPeriodLatest: '2026-03-28T00:00:00.000Z' };
+  const [{ value, note }] = describeCycle(varied, 'en-GB').facts;
+  assert.match(value, /^15\s*–\s*28 Mar 2026$/); // browsers space the dash differently
+  assert.equal(note, 'most likely 20 Mar');
+  const late = (daysLate) => describeCycle({ ...varied, isLate: true, daysLate }, 'en-GB').text;
+  assert.match(late(8), /any day from 15\s*–\s*28 Mar 2026 would fit/);
+  assert.match(late(9), /Estimates can be wrong/);
+});
+
+test('a period that was never ended is asked about, late or not', () => {
+  for (const changes of [{}, { isLate: true, daysLate: 2 }]) {
+    const cycle = describeCycle({ ...predictions, needsEndDate: true, ...changes });
+    assert.deepEqual([cycle.title, cycle.needsEndDate], ['Has your period ended?', true]);
+  }
+});
+
+test('the bar and the fertile note use the real length of this period', () => {
+  const dates = { ovulationDate: '2026-03-06T00:00:00.000Z', averagePeriodLength: 6 }; // the cycle began on 20 February
+  assert.equal(Math.round(cycleTimeline({ ...predictions, ...dates, currentPeriodLength: 3 }).period.to * 28), 3);
+  const note = (currentPeriodLength) => describeCycle({ ...predictions, currentPeriodLength }).facts[1].note;
+  assert.deepEqual([note(9), note(10)], ['this cycle', 'can overlap your period']); // fertile from 1 March, day 10
 });
 
 test('the day a period is due is not counted past the cycle length', () => {
@@ -69,7 +96,7 @@ test('only changed cycle details are checked and sent', () => {
   assert.deepEqual(longer, { cycleLength: '30' });
   assert.deepEqual(cycleDetailErrors(longer, now), {});
 
-  const wrong = { lastPeriodDate: '2026-03-11', cycleLength: '60', periodLength: '' };
+  const wrong = { lastPeriodDate: '2026-03-11', cycleLength: '91', periodLength: '' };
   assert.deepEqual(Object.keys(cycleDetailErrors(changedCycleDetails(wrong, profile), now)), Object.keys(wrong));
   assert.deepEqual(changedCycleDetails({ ...same, lastPeriodDate: '' }, { ...profile, lastPeriodDate: null }), {});
 });
@@ -78,6 +105,7 @@ test('the lengths in use are the logged average, unless the user chose their own
   const profile = { cycleLength: 35, periodLength: 8 };
   const logged = { loggedCycleLength: 29, loggedPeriodLength: 11 };
   assert.deepEqual(usedLengths(profile, { loggedCycleLength: null, loggedPeriodLength: null }), { hasAverage: false, logged: profile, used: profile });
-  assert.deepEqual(usedLengths(profile, logged).used, { cycleLength: 29, periodLength: 10 }); // 10 is the most the form accepts
+  assert.deepEqual(usedLengths(profile, logged).used, { cycleLength: 29, periodLength: 11 });
+  assert.deepEqual(cycleDetailErrors({ cycleLength: '30', periodLength: '1' }), {}); // the shortest logged period is accepted too
   assert.deepEqual(usedLengths({ ...profile, useOwnLengths: true }, logged).used, profile);
 });

@@ -98,10 +98,11 @@ export const LIMITS = {
   // Additional keys required by backend
   USERNAME_MIN: 3,
   USERNAME_MAX: 20,
-  CYCLE_LENGTH_MIN: 20,
-  CYCLE_LENGTH_MAX: 45,
-  PERIOD_LENGTH_MIN: 2,
-  PERIOD_LENGTH_MAX: 10,
+  CYCLE_LENGTH_MIN: 15,
+  CYCLE_LENGTH_MAX: 90,
+  PERIOD_LENGTH_MIN: 1,
+  PERIOD_LENGTH_MAX: 11, // the longest period that can be logged
+  PASSWORD_BYTES_MAX: 72, // bcrypt ignores everything after this
   POST_TITLE_MIN: 5,
   POST_TITLE_MAX: 150,
   POST_BODY_MIN: 10,
