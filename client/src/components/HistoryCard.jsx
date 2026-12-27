@@ -4,7 +4,7 @@ import { api } from '../lib/api.js';
 import Icon from './Icon.jsx';
 import FormMessage from './form/FormMessage.jsx';
 
-function DeletePrompt({ path, noun, text, onDeleted, onCancel }) {
+export function DeletePrompt({ path, noun, text, onDeleted, onCancel }) {
   const { withSession } = useAuth();
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -34,15 +34,9 @@ function DeletePrompt({ path, noun, text, onDeleted, onCancel }) {
   );
 }
 
-/**
- * Saved entries that can be edited or deleted. `list` comes from usePages, and `describe` returns
- * { title, text, notes, group, icon } for an item; entries with the same `group` share one heading.
- * `EditForm` gets { item, onSaved(message), onCancel }, and `onChanged` refreshes the page after a change.
- * `hideMessage` hides the last result when the page shows a newer one.
- * With `addLabel`, a button beside the title opens `AddForm`, which gets { onSaved(message), onCancel }.
- */
-export default function HistoryCard({ title, empty, list, describe, path, noun, deleteText, deletedText, EditForm, addLabel, AddForm, hideMessage, onChanged }) {
-  const [open, setOpen] = useState(null); // { id, action } for the entry being edited or deleted
+/** Which entry is open, as { id, action }, and the result of the last change. */
+export function useOpenEntry(onChanged) {
+  const [open, setOpen] = useState(null);
   const [message, setMessage] = useState('');
   const headingRef = useRef(null);
 
@@ -56,27 +50,56 @@ export default function HistoryCard({ title, empty, list, describe, path, noun, 
     close();
     setMessage(text);
   }
+  return { open, message, headingRef, show, close, finish };
+}
 
-  const groups = [];
-  for (const item of list.items ?? []) {
-    const entry = describe(item);
-    if (groups.at(-1)?.name !== entry.group || groups.length === 0) groups.push({ name: entry.group, rows: [] });
-    groups.at(-1).rows.push({ item, entry });
-  }
-
-  function controls(item, { title: entryTitle, group }) {
-    if (open?.id === item._id) {
-      return open.action === 'edit'
-        ? <EditForm item={item} onSaved={finish} onCancel={close} />
-        : <DeletePrompt path={`${path}/${item._id}`} noun={noun} text={deleteText} onDeleted={() => finish(deletedText)} onCancel={close} />;
-    }
-    const name = [group, entryTitle].filter(Boolean).join(', ');
+/** The states of a list with nothing to show: failed, loading or empty. */
+export function ListStatus({ list, empty }) {
+  if (list.error) {
     return (
-      <div className="row-actions">
-        <button type="button" aria-label={`Edit ${noun}: ${name}`} onClick={show(item._id, 'edit')}><Icon name="pencil" size={16} />Edit</button>
-        <button type="button" aria-label={`Delete ${noun}: ${name}`} onClick={show(item._id, 'delete')}><Icon name="trash" size={16} />Delete</button>
-      </div>
+      <>
+        <FormMessage>{list.error}</FormMessage>
+        <button className="btn-secondary" type="button" onClick={() => list.reload()}>Try again</button>
+      </>
     );
+  }
+  if (!list.items) return <p className="setup-text" role="status">Loading…</p>;
+  return list.items.length === 0 ? <p className="setup-text">{empty}</p> : null;
+}
+
+export function ShowMore({ list }) {
+  if (list.error || !list.hasMore) return null;
+  return (
+    <button className="btn-secondary" type="button" onClick={list.loadMore} disabled={list.loadingMore}>
+      {list.loadingMore ? 'Loading…' : 'Show more'}
+    </button>
+  );
+}
+
+export function RowActions({ noun, name, onEdit, onDelete }) {
+  return (
+    <div className="row-actions">
+      <button type="button" aria-label={`Edit ${noun}: ${name}`} onClick={onEdit}><Icon name="pencil" size={16} />Edit</button>
+      <button type="button" aria-label={`Delete ${noun}: ${name}`} onClick={onDelete}><Icon name="trash" size={16} />Delete</button>
+    </div>
+  );
+}
+
+/**
+ * Saved entries that can be edited or deleted. `list` comes from usePages, and `describe` returns
+ * { title, text, notes, icon } for an item.
+ * `EditForm` gets { item, onSaved(message), onCancel }, and `onChanged` refreshes the page after a change.
+ * `hideMessage` hides the last result when the page shows a newer one.
+ * With `addLabel`, a button beside the title opens `AddForm`, which gets { onSaved(message), onCancel }.
+ */
+export default function HistoryCard({ title, empty, list, describe, path, noun, deleteText, deletedText, EditForm, addLabel, AddForm, hideMessage, onChanged }) {
+  const { open, message, headingRef, show, close, finish } = useOpenEntry(onChanged);
+
+  function editor(item) {
+    if (open?.id !== item._id) return null;
+    return open.action === 'edit'
+      ? <EditForm item={item} onSaved={finish} onCancel={close} />
+      : <DeletePrompt path={`${path}/${item._id}`} noun={noun} text={deleteText} onDeleted={() => finish(deletedText)} onCancel={close} />;
   }
 
   return (
@@ -89,40 +112,27 @@ export default function HistoryCard({ title, empty, list, describe, path, noun, 
       </div>
       {open?.action === 'add' && <AddForm onSaved={finish} onCancel={close} />}
       <FormMessage type="success">{hideMessage ? '' : message}</FormMessage>
-      {list.error && (
-        <>
-          <FormMessage>{list.error}</FormMessage>
-          <button className="btn-secondary" type="button" onClick={() => list.reload()}>Try again</button>
-        </>
-      )}
-      {!list.error && !list.items && <p className="setup-text" role="status">Loading…</p>}
-      {list.items?.length === 0 && <p className="setup-text">{empty}</p>}
-      {groups.map(({ name, rows }) => (
-        <div key={name ?? 'all'}>
-          {name && <h3 className="history-day">{name}</h3>}
-          <ul className="history">
-            {rows.map(({ item, entry }) => (
-              <li key={item._id}>
-                <div className="history-row">
-                  {entry.icon && <Icon name={entry.icon} size={26} />}
-                  <div>
-                    <strong>{entry.title}</strong>
-                    <span>{entry.text}</span>
-                    {entry.notes && <p>{entry.notes}</p>}
-                  </div>
-                  {open?.id !== item._id && controls(item, entry)}
+      <ListStatus list={list} empty={empty} />
+      <ul className="history">
+        {(list.items ?? []).map((item) => {
+          const entry = describe(item);
+          return (
+            <li key={item._id}>
+              <div className="history-row">
+                {entry.icon && <Icon name={entry.icon} size={26} />}
+                <div>
+                  <strong>{entry.title}</strong>
+                  <span>{entry.text}</span>
+                  {entry.notes && <p>{entry.notes}</p>}
                 </div>
-                {open?.id === item._id && controls(item, entry)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      {!list.error && list.hasMore && (
-        <button className="btn-secondary" type="button" onClick={list.loadMore} disabled={list.loadingMore}>
-          {list.loadingMore ? 'Loading…' : 'Show more'}
-        </button>
-      )}
+                {open?.id !== item._id && <RowActions noun={noun} name={entry.title} onEdit={show(item._id, 'edit')} onDelete={show(item._id, 'delete')} />}
+              </div>
+              {editor(item)}
+            </li>
+          );
+        })}
+      </ul>
+      <ShowMore list={list} />
     </section>
   );
 }

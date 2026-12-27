@@ -15,6 +15,7 @@ import OnboardingPage from '../pages/OnboardingPage.jsx';
 import PeriodPage from '../pages/PeriodPage.jsx';
 import ProfilePage from '../pages/ProfilePage.jsx';
 import RegisterPage from '../pages/RegisterPage.jsx';
+import SymptomLogPage from '../pages/SymptomLogPage.jsx';
 import SymptomsPage from '../pages/SymptomsPage.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 
@@ -35,6 +36,7 @@ export default function AppRoutes() {
         <Route path="dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="period" element={<ProtectedRoute><PeriodPage /></ProtectedRoute>} />
         <Route path="symptoms" element={<ProtectedRoute><SymptomsPage /></ProtectedRoute>} />
+        <Route path="symptoms/log" element={<ProtectedRoute><SymptomLogPage /></ProtectedRoute>} />
         <Route path="insights" element={<ProtectedRoute><InsightsPage /></ProtectedRoute>} />
         <Route path="learn" element={<ProtectedRoute><LearnPage /></ProtectedRoute>} />
         <Route path="learn/:slug" element={<ProtectedRoute><ArticlePage /></ProtectedRoute>} />

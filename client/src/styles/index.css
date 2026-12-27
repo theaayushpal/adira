@@ -860,8 +860,6 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .history { list-style: none; margin-bottom: 0.5rem; }
 .history li { padding: 0.8rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
 .history strong { display: block; color: var(--text-dark); font-weight: 600; }
-.history-day { margin-top: 1.1rem; padding: 0.45rem 0.8rem; border-radius: 10px; background: var(--cream); color: var(--text-dark); font-size: 0.88rem; font-weight: 600; }
-.history-day + .history li:first-child { border-top: none; }
 @container (max-width: 300px) {
   .cycle-facts { grid-template-columns: 1fr; }
   .cycle-facts > div { min-height: 60px; }
@@ -879,9 +877,9 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .history-row > div:first-child { min-width: 0; }
 .history-row .row-actions { flex: none; margin: -0.35rem 0 0; }
 .choice-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: inherit; }
-.choice-pair .choices { display: grid; grid-template-columns: 1.35fr 1.5fr repeat(5, 1fr); gap: 0.25rem; }
+.choice-pair .choices { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); gap: 0.25rem; }
 .choice-pair .choices span { min-width: 0; padding: 0; }
-.time-save { display: grid; grid-template-columns: minmax(8.5rem, 12rem) auto; justify-content: start; align-items: start; gap: 1rem; }
+.time-save { display: grid; grid-template-columns: minmax(8.5rem, 12rem) auto; justify-content: space-between; align-items: start; gap: 1rem; }
 .time-save .form-actions { flex-wrap: nowrap; margin-top: 1.65rem; }
 .symptom-card > .auth-message { margin: 1rem 0 0; }
 .more-fields[open] summary { margin-bottom: 1rem; }
@@ -893,8 +891,60 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .row-actions { display: flex; gap: 0.4rem; margin: 0.25rem 0 0 -0.6rem; }
 .row-actions button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; padding: 0 0.6rem; border: none; border-radius: 10px; background: none; color: var(--burgundy); font: inherit; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
 .row-actions button:hover { background: var(--cream); }
-.more-fields summary { min-height: 28px; color: var(--burgundy); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
-@media (max-width: 520px) { .history .time-save { grid-template-columns: 1fr; } .history .time-save .form-actions { margin-top: 0; } .history-row { flex-direction: column; } .history-row .row-actions { margin: 0 0 0 -0.6rem; } }
+.more-fields { padding: 0.35rem 0; border: solid var(--line); border-width: 1px 0; }
+.more-fields[open] { padding-bottom: 1rem; }
+.more-fields summary { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; list-style: none; color: var(--burgundy); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.more-fields summary::-webkit-details-marker { display: none; }
+.more-fields summary svg { flex: none; }
+.more-fields summary svg:last-child { margin-left: auto; transition: transform 0.2s; }
+.more-fields[open] summary svg:last-child { transform: rotate(90deg); }
+/* Symptoms: the form beside a numbered log */
+.symptoms { container-type: inline-size; width: min(100% - 2.5rem, 1160px); }
+.symptoms-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.symptoms-split .auth-card, .log-card { padding: 1.25rem; border-radius: 18px; }
+.log-card { display: flex; flex-direction: column; align-items: stretch; }
+.log-card > .auth-message { margin: 0.8rem 0 0; }
+.log-list { list-style: none; margin: 0.6rem 0 1rem; }
+.log-list li { border-bottom: 1px solid var(--line); }
+.log-entry { display: flex; align-items: center; gap: 0.65rem; width: 100%; padding: 0.8rem 0.35rem; border: none; border-radius: 12px; background: none; color: var(--text-mid); font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; transition: background 0.15s; }
+.log-entry:hover, .log-open .log-entry { background: var(--cream); }
+.log-entry > svg { flex: none; color: var(--burgundy); transition: transform 0.2s; }
+.log-open .log-entry > svg { transform: rotate(90deg); }
+.log-number { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--rose-pale); color: var(--burgundy); font-weight: 600; font-variant-numeric: tabular-nums; }
+.log-main { flex: 1; min-width: 0; }
+.log-when { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.6rem; }
+.log-when strong { color: var(--text-dark); font-weight: 600; }
+.log-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.log-tags span { padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--rose-pale); color: var(--text-dark); font-size: 0.76rem; line-height: 1.6; }
+.log-details { padding: 0.4rem 0.35rem 0.9rem; }
+.log-details > p { color: var(--text-mid); font-size: 0.86rem; line-height: 1.55; overflow-wrap: anywhere; }
+.log-details .row-actions { margin-left: 2.4rem; }
+.log-details form { padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); }
+.log-details .choices span { min-width: 38px; padding: 0 0.7rem; }
+.log-details .choice-pair .choices span { min-width: 0; padding: 0; }
+.log-all { display: flex; align-items: center; justify-content: space-between; min-height: 52px; margin-top: auto; padding: 0 1rem; border-radius: 14px; background: var(--cream); color: var(--burgundy); font-weight: 600; text-decoration: none; transition: background 0.2s; }
+.log-all:hover { background: var(--rose-pale); }
+.log-back { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 40px; margin-bottom: 0.4rem; color: var(--burgundy); font-size: 0.9rem; font-weight: 500; text-decoration: none; }
+@container (min-width: 700px) {
+  .symptom-card .choice-pair > * + * { padding-left: 1.1rem; border-left: 1px solid var(--line); }
+}
+@container (min-width: 900px) {
+  .symptoms-split { grid-template: auto 1fr / minmax(0, 7fr) minmax(0, 3fr); }
+  .symptoms-split .symptom-card { align-self: start; }
+  .symptoms-split .log-card { grid-area: 1 / 2 / span 2; }
+  .symptoms .log-details :is(.time-save, .field-pair) { grid-template-columns: 1fr; }
+  .symptoms .log-details .form-actions { flex-wrap: wrap; margin-top: 0; }
+}
+@container (min-width: 900px) and (max-width: 1060px) {
+  .symptoms-split .log-card { padding: 1.25rem 0.8rem; }
+  .symptoms .log-entry { gap: 0.5rem; padding: 0.7rem 0.2rem; }
+  .symptoms .log-number { width: 32px; height: 32px; }
+}
+@container (max-width: 400px) {
+  .symptoms .time-save { grid-template-columns: minmax(0, 1fr); }
+  .symptoms .time-save .form-actions { margin-top: 0; }
+}
+@media (max-width: 520px) { .log-details .time-save { grid-template-columns: 1fr; } .log-details .time-save .form-actions { flex-wrap: wrap; margin-top: 0; } .history-row { flex-direction: column; } .history-row .row-actions { margin: 0 0 0 -0.6rem; } }
 @media (max-width: 420px) { .field-pair { grid-template-columns: 1fr; } .choices { gap: 0.4rem; } .choices span { min-width: 40px; padding: 0 0.8rem; } }
 
 /* ── ADIRA Learn and Ask ADIRA ── */

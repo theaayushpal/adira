@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cyclePattern, cycleTimeline, dateRangeError } from '../src/lib/cycle.js';
-import { describeLog, formatTime, logTime, longDate, readSymptoms, timeError } from '../src/lib/symptoms.js';
+import { entryDate, formatTime, logTags, logTime, longDate, readSymptoms, timeError } from '../src/lib/symptoms.js';
 
 const form = (values) => new Map(Object.entries(values));
 
@@ -48,7 +48,10 @@ test('symptom answers keep zero, clear blanks and reject wrong numbers', () => {
 
 test('the history describes a saved log', () => {
   const log = { physical: { cramps: 0, headache: true, nausea: false }, emotional: { mood: 'calm', energyLevel: 3 }, lifestyle: { sleep: 7 } };
-  assert.equal(describeLog(log), 'Calm · No cramps · Energy 3 of 5 · Headache · Sleep 7 h');
+  assert.deepEqual(logTags(log), ['Calm', 'No cramps', 'Energy 3/5', 'Headache', 'Sleep 7 h']);
+  assert.deepEqual(logTags({}), []);
+  assert.equal(entryDate('2026-12-27', '2026-12-27', 'en-US'), 'Today, Dec 27, 2026');
+  assert.equal(entryDate('2026-12-26', '2026-12-27', 'en-US'), 'Sat, Dec 26, 2026');
 });
 
 test('times are shown, and cannot be later than now on the same day', () => {

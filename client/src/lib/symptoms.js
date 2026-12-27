@@ -1,11 +1,10 @@
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
-const SKIP = { value: '', label: 'Skip' };
 const numbers = [1, 2, 3, 4, 5].map((level) => ({ value: String(level), label: String(level) }));
 
-export const MOODS = [SKIP, ...['happy', 'calm', 'energetic', 'neutral', 'tired', 'low', 'sad', 'stressed', 'anxious', 'irritable', 'angry']
-  .map((value) => ({ value, label: capital(value) }))];
-export const SEVERITY = [SKIP, { value: '0', label: 'None' }, ...numbers];
-export const ENERGY = [SKIP, ...numbers];
+export const MOODS = ['happy', 'calm', 'energetic', 'neutral', 'tired', 'low', 'sad', 'stressed', 'anxious', 'irritable', 'angry']
+  .map((value) => ({ value, label: capital(value) }));
+export const SEVERITY = [{ value: '0', label: 'None' }, ...numbers];
+export const ENERGY = numbers;
 export const SYMPTOMS = [
   { value: 'physical.headache', label: 'Headache' },
   { value: 'physical.bloating', label: 'Bloating' },
@@ -55,22 +54,22 @@ export function readSymptoms(form) {
   return { data, errors };
 }
 
-/** One line about an entry, for the history list. */
-export function describeLog(log) {
+/** What an entry recorded, as short labels. */
+export function logTags(log) {
   const parts = [];
   const add = (path, format) => {
     const value = logValue(log, path);
     if (value !== null) parts.push(format(value));
   };
   add('emotional.mood', capital);
-  add('physical.cramps', (level) => (level === 0 ? 'No cramps' : `Cramps ${level} of 5`));
-  add('physical.fatigue', (level) => (level === 0 ? 'No tiredness' : `Tiredness ${level} of 5`));
-  add('emotional.energyLevel', (level) => `Energy ${level} of 5`);
+  add('physical.cramps', (level) => (level === 0 ? 'No cramps' : `Cramps ${level}/5`));
+  add('physical.fatigue', (level) => (level === 0 ? 'No tiredness' : `Tiredness ${level}/5`));
+  add('emotional.energyLevel', (level) => `Energy ${level}/5`);
   parts.push(...SYMPTOMS.filter(({ value }) => logValue(log, value)).map(({ label }) => label));
   add('lifestyle.sleep', (hours) => `Sleep ${hours} h`);
   add('lifestyle.waterIntake', (glasses) => `Water ${glasses}`);
   add('lifestyle.exercise', (done) => (done ? 'Exercise' : 'No exercise'));
-  return parts.join(' · ') || 'Nothing recorded';
+  return parts;
 }
 
 /** The user's time of day as "HH:MM". */
@@ -86,6 +85,12 @@ export const formatTime = (time, locale) =>
 /** "Sunday, 27 December 2026" from YYYY-MM-DD. */
 export const longDate = (isoDate, locale) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+
+/** "Today, Dec 27, 2026" or "Sat, Dec 26, 2026" from YYYY-MM-DD. */
+export function entryDate(isoDate, today, locale) {
+  const format = (options) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${isoDate}T00:00:00Z`));
+  return `${isoDate === today ? 'Today' : format({ weekday: 'short' })}, ${format({ dateStyle: 'medium' })}`;
+}
 
 export const timeError = (time, isToday, now = new Date()) => {
   if (!time) return 'Choose a time.';

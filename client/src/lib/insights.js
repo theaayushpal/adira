@@ -1,6 +1,6 @@
 import { addDays, dateOnly, days, isUsualLength, shortDate } from './cycle.js';
 import { localDate } from './onboarding.js';
-import { SYMPTOMS, describeLog, logValue } from './symptoms.js';
+import { SYMPTOMS, logTags, logValue } from './symptoms.js';
 
 export const PERIODS_NEEDED = 3;
 export const LOGS_NEEDED = 5;
@@ -40,7 +40,7 @@ export function cycleInsights(cycles, locale) {
 /** Logs with at least one answer from the last `range` days, today included. */
 export const logsInRange = (logs, range, now = new Date()) => {
   const first = localDate(1 - range, now);
-  return logs.filter((log) => dateOnly(log.date) >= first && describeLog(log) !== 'Nothing recorded');
+  return logs.filter((log) => dateOnly(log.date) >= first && logTags(log).length > 0);
 };
 
 /** Groups logs by day, so several logs on one day still count as one day. */
