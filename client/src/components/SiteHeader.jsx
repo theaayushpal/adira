@@ -16,7 +16,7 @@ const visitorLinks = [
   { href: '/#period-tracking', label: 'Tracker' },
   { href: '/#daily-logs', label: 'Symptoms' },
   { href: '/#learn', label: 'Learn' },
-  { href: '/#community', label: 'Community' },
+  { href: '/#ask-adira', label: 'Ask ADIRA' },
 ];
 const memberLinks = [
   { to: '/dashboard', label: 'Dashboard' },
