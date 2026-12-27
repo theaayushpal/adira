@@ -946,6 +946,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
 | `startDate` | Date (ISO) | Yes | Defaults to today if not provided |
+| `time` | String | No | When it started that day, `HH:MM` (24-hour), in the user's own time. Defaults to now for today, otherwise `null` |
 
 **Validation Rules**
 
@@ -1147,13 +1148,14 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | Field | Type | Required | Notes |
 |-------|------|----------|-------|
 | `endDate` | Date (ISO) | No | Marks cycle as complete |
+| `time` | String | No | When the period started on `startDate`, `HH:MM`. Can't be later than now when that is today |
 | `notes` | String | No | Max 500 chars |
 
 **Validation Rules**
 
 | Field | Rule |
 |-------|------|
-| (body) | At least one of `endDate` or `notes` is required. |
+| (body) | At least one of `startDate`, `endDate`, `time` or `notes` is required. |
 | `endDate` | Must be on or after `startDate`. Must not be in the future. Must not be more than 10 days after `startDate`. |
 | `notes` | Max 500 characters. |
 

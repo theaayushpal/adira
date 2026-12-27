@@ -1,5 +1,6 @@
 import { addDays, dateOnly, days, shortDate } from './cycle.js';
 import { CYCLE_LENGTH } from './onboarding.js';
+import { formatTime } from './symptoms.js';
 
 export const PERIOD_DAYS_AFTER_START = 10; // the longest period the server accepts
 
@@ -79,7 +80,7 @@ export function periodStatus(predictions, active, today, locale) {
     const day = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
     return day > PERIOD_DAYS_AFTER_START + 1
       ? { title: 'Has your period ended?', text: `It started on ${shortDate(start, locale)}. Tap its last day on the calendar.` }
-      : { title: `Day ${day} of your period`, text: `Started on ${shortDate(start, locale)}.` };
+      : { title: `Day ${day} of your period`, text: `Started on ${shortDate(start, locale)}${active.time ? ` at ${formatTime(active.time, locale)}` : ''}.` };
   }
   if (!predictions?.nextPeriodDate) {
     return { title: 'Log your first period', text: 'Use the button on the day it starts, or add a past one on the calendar.' };

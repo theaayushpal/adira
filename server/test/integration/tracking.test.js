@@ -299,6 +299,48 @@ test('a logged period can be corrected, and everything that depends on it follow
   assert.equal((await predictions(client)).averageCycleLength, 30);
 });
 
+test('a period keeps the time it started, and older ones without a time still work', async () => {
+  const client = await newUser();
+  const saved = async (id) => (await client.get(`/cycles/${id}`)).body.data.cycle;
+  const past = (await client.post('/cycles', { startDate: isoDay(-40), endDate: isoDay(-36), time: '21:05' })).body.data.cycle;
+  assert.deepEqual([past.time, past.startDate.slice(0, 10)], ['21:05', isoDay(-40)]);
+
+  // Changing something else keeps the time, and the time can be changed alone
+  await client.patch(`/cycles/${past._id}`, { startDate: isoDay(-41), endDate: isoDay(-37) });
+  await client.patch(`/cycles/${past._id}`, { notes: 'Fine' });
+  assert.equal((await saved(past._id)).time, '21:05');
+  assert.equal((await client.patch(`/cycles/${past._id}`, { time: '06:30' })).status, 200);
+  const changed = await saved(past._id);
+  assert.deepEqual([changed.time, changed.startDate.slice(0, 10), changed.notes], ['06:30', isoDay(-41), 'Fine']);
+
+  // Saved before times existed
+  const old = await addCycle(client, -80, -76);
+  await CycleLog.collection.updateOne({ _id: old._id }, { $unset: { time: 1 } });
+  assert.equal((await client.patch(`/cycles/${old._id}`, { endDate: isoDay(-75) })).status, 200);
+  assert.equal((await saved(old._id)).time ?? null, null);
+
+  const unknown = await client.post('/cycles', { startDate: isoDay(-20), endDate: isoDay(-17) });
+  assert.equal(unknown.body.data.cycle.time, null);
+  const now = await client.post('/cycles', {});
+  assert.match(now.body.data.cycle.time, /^\d\d:\d\d$/);
+  for (const time of ['9:00', '25:00', '', null, 900, ['09:00']]) {
+    assert.equal((await client.patch(`/cycles/${past._id}`, { time })).status, 400, JSON.stringify(time));
+  }
+});
+
+test('a period cannot start at a time that has not happened yet', async () => {
+  const client = await newUser();
+  const { nowIn } = await import('../../src/utils/dateHelpers.js');
+  // A zone where it is not the last minute of the day, so that a later time exists
+  client.timeZone = ['UTC', 'Asia/Kolkata'].find((zone) => nowIn(zone).time < '23:50');
+  const today = nowIn(client.timeZone).today.toISOString().slice(0, 10);
+  assert.equal((await client.post('/cycles', { startDate: today, time: '23:59' })).status, 400);
+  const yesterday = new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10);
+  const { cycle } = (await client.post('/cycles', { startDate: yesterday, time: '23:59' })).body.data;
+  assert.equal(cycle.time, '23:59');
+  assert.equal((await client.patch(`/cycles/${cycle._id}`, { startDate: today })).status, 400); // the same time today is later than now
+});
+
 test('a correction cannot be in the future, too long, too far or overlapping', async () => {
   const client = await newUser();
   await addCycle(client, -34, -30);

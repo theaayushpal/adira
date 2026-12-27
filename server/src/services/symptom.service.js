@@ -64,7 +64,7 @@ const findActiveCycleId = async (userId, date) => {
 };
 
 /** A log can't be for a time that hasn't happened yet. */
-const assertNotLater = (date, time, now) => {
+export const assertNotLater = (date, time, now) => {
   if (+date === +now.today && time > now.time) throw new ApiError(400, 'This time hasn’t happened yet today');
 };
 

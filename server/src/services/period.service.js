@@ -3,6 +3,7 @@ import CycleLog from '../models/CycleLog.js';
 import SymptomLog from '../models/SymptomLog.js';
 import User from '../models/User.js';
 import ApiError from '../utils/ApiError.js';
+import { assertNotLater } from './symptom.service.js';
 import {
   todayUTC,
   toMidnightUTC,
@@ -231,7 +232,8 @@ const linkSymptomLogs = async (userId, { _id, startDate, endDate }) => {
  * @param {Date} today - the user's local date
  * @returns {object} the created cycle document
  */
-export const startCycle = inTurn(async (userId, { startDate, endDate } = {}, today = todayUTC()) => {
+export const startCycle = inTurn(async (userId, { startDate, endDate, time } = {}, now) => {
+  const { today } = now;
   const start = toMidnightUTC(startDate || today);
   const end   = endDate ? toMidnightUTC(endDate) : null;
 
@@ -248,6 +250,7 @@ export const startCycle = inTurn(async (userId, { startDate, endDate } = {}, tod
       throw new ApiError(409, 'A cycle is already active. End the current cycle before starting a new one.');
     }
   }
+  if (time) assertNotLater(start, time, now);
   await assertNoOverlap(userId, start, end);
 
   // Until the first period is logged, lastPeriodDate is the date the user typed in
@@ -256,7 +259,9 @@ export const startCycle = inTurn(async (userId, { startDate, endDate } = {}, tod
     await User.updateOne({ _id: userId }, { $set: { 'profile.statedPeriodDate': user.profile.lastPeriodDate } });
   }
 
-  const cycle = await CycleLog.create({ userId, startDate: start, endDate: end });
+  // A period started today without a time starts now. For an older one the time isn't known.
+  const startTime = time ?? (+start === +today ? now.time : null);
+  const cycle = await CycleLog.create({ userId, startDate: start, time: startTime, endDate: end });
   await linkSymptomLogs(userId, cycle);
   await recalculateHistory(userId);
 
@@ -334,11 +339,12 @@ const recalculateHistory = async (userId) => {
  *
  * @param {string} userId
  * @param {string} cycleId
- * @param {object} changes - { startDate, endDate, notes }, each optional
- * @param {Date} today - the user's local date
+ * @param {object} changes - { startDate, endDate, time, notes }, each optional
+ * @param {{ today: Date, time: string }} now - the user's local date and time
  * @returns {object} updated cycle document
  */
-export const updateCycleDates = inTurn(async (userId, cycleId, { startDate, endDate, notes }, today = todayUTC()) => {
+export const updateCycleDates = inTurn(async (userId, cycleId, { startDate, endDate, time, notes }, now) => {
+  const { today } = now;
   const cycle    = await findOwnCycle(userId, cycleId, 'update');
   const oldStart = toMidnightUTC(cycle.startDate);
   const start    = startDate ? toMidnightUTC(startDate) : oldStart;
@@ -348,9 +354,12 @@ export const updateCycleDates = inTurn(async (userId, cycleId, { startDate, endD
   if (Math.abs(start - oldStart) > addDays(oldStart, LIMITS.START_CORRECTION_DAYS_MAX) - oldStart) {
     throw new ApiError(400, `Start date can be moved by up to ${LIMITS.START_CORRECTION_DAYS_MAX} days`);
   }
+  const newTime = time ?? cycle.time;
+  if (newTime && (time || startDate)) assertNotLater(start, newTime, now);
   await assertNoOverlap(userId, start, end, cycle._id);
 
   cycle.startDate = start;
+  cycle.time      = newTime ?? null;
   cycle.endDate   = end;
   cycle.flow      = cycle.flow.filter(({ date }) => date >= start && (!end || date <= end));
   if (notes !== undefined) cycle.notes = notes.trim() || null;

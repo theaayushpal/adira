@@ -56,12 +56,12 @@ export const getAllCycles = asyncHandler(async (req, res) => {
  * Logs a period. startDate defaults to today; with endDate it is saved as finished.
  */
 export const createCycle = asyncHandler(async (req, res) => {
-  const { startDate, endDate } = req.body ?? {};
+  const { startDate, endDate, time } = req.body ?? {};
 
   const cycle = await startCycle(
     req.user._id.toString(),
-    { startDate, endDate },
-    req.today
+    { startDate, endDate, time },
+    { today: req.today, time: req.time }
   );
 
   return ApiResponse.send(res, 201, 'Cycle started', { cycle });
@@ -129,13 +129,14 @@ export const getCycle = asyncHandler(async (req, res) => {
 export const patchCycle = asyncHandler(async (req, res) => {
   const userId  = req.user._id.toString();
   const { cycleId } = req.params;
-  const { startDate, endDate, notes } = req.body;
+  const { startDate, endDate, time, notes } = req.body;
 
   let cycle;
 
-  if (startDate || endDate) {
+  if (startDate || endDate || time) {
     // Recalculates phases, lengths and isRegular
-    cycle = await updateCycleDates(userId, cycleId, { startDate, endDate, notes }, req.today);
+    cycle = await updateCycleDates(userId, cycleId, { startDate, endDate, time, notes },
+      { today: req.today, time: req.time });
   } else {
     // Notes-only update
     cycle = await updateCycleNotes(userId, cycleId, notes);

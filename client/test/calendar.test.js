@@ -60,6 +60,12 @@ test('the headline follows the period and the estimate', () => {
   assert.equal(title({ ...predictions, isLate: true, daysLate: 1 }), '1 day later than estimated');
 });
 
+test('the start time is shown when it is known', () => {
+  const text = (time) => periodStatus(predictions, { ...cycle('2026-12-25', null), time }, '2026-12-27', 'en-GB').text;
+  assert.equal(text('18:40'), 'Started on 25 Dec at 18:40.');
+  assert.equal(text(undefined), 'Started on 25 Dec.');
+});
+
 test('a period very close to another one is questioned', () => {
   const logged = [{ ...cycle('2026-12-03', '2026-12-05'), _id: 'a' }, { ...cycle('2026-11-01', '2026-11-05'), _id: 'b' }];
   assert.match(closePeriodQuestion('2026-12-15', logged, undefined, 'en-GB'), /12 days after your period of 3 Dec/);

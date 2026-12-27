@@ -49,7 +49,7 @@ const dateRule = body('date')
   });
 
 // ── The user's own time of day ───────────────────────────────────
-const timeRule = body('time')
+export const timeRule = body('time')
   .optional()
   .isString()
   .matches(TIME_OF_DAY)

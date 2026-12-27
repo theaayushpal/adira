@@ -3,8 +3,10 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import HistoryCard from '../components/HistoryCard.jsx';
 import Icon from '../components/Icon.jsx';
 import PeriodCalendar from '../components/PeriodCalendar.jsx';
+import { useClock } from '../components/SymptomForm.jsx';
 import Field from '../components/form/Field.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
+import TimeField from '../components/form/TimeField.jsx';
 import SubmitButton from '../components/form/SubmitButton.jsx';
 import useSubmit from '../components/form/useSubmit.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -13,7 +15,7 @@ import { api } from '../lib/api.js';
 import { PERIOD_DAYS_AFTER_START, closePeriodQuestion, lastPeriodDay, markDays, periodStatus, pickDay } from '../lib/calendar.js';
 import { addDays, dateOnly, dateRangeError, days, describeCycle, isUsualLength, shortDate } from '../lib/cycle.js';
 import { BACKDATE_DAYS_MAX, localDate } from '../lib/onboarding.js';
-import { longDate } from '../lib/symptoms.js';
+import { formatTime, localTime, longDate, timeError } from '../lib/symptoms.js';
 import usePages from '../lib/usePages.js';
 
 const START_CORRECTION_DAYS_MAX = 30; // LIMITS.START_CORRECTION_DAYS_MAX on the server
@@ -144,6 +146,7 @@ function DayPanel({ picked, marks, active, today, notice, onSaved, onFlow, onCle
             </button>
           )}
         </div>
+        {cycle.time && date === dateOnly(cycle.startDate) && <p>{startedAt(cycle)}</p>}
         <FlowPicker key={date} cycle={cycle} date={date} legend="How heavy was it?" onSaved={onFlow} />
         <FormMessage>{error}</FormMessage>
       </div>
@@ -190,17 +193,20 @@ function LogForm({ finished, onSaved, onCancel }) {
   const confirmStart = useContext(ConfirmStart);
   const min = localDate(-BACKDATE_DAYS_MAX);
   const today = localDate();
+  const clock = useClock();
+  const [chosenTime, setChosenTime] = useState(null); // untouched, it means now
   const { errors, message, pending, formProps } = useSubmit((form) => {
     const startDate = form.get('startDate');
+    const time = chosenTime ?? localTime();
     const endDate = form.get('endDate');
-    const checks = { startDate: dateRangeError(startDate, min, today) };
+    const checks = { startDate: dateRangeError(startDate, min, today), time: timeError(time, startDate === localDate()) };
     if (!checks.startDate) {
       const lastPossible = addDays(startDate, PERIOD_DAYS_AFTER_START);
       if (endDate) checks.endDate = dateRangeError(endDate, startDate, lastPossible < today ? lastPossible : today);
       else if (finished) checks.endDate = 'Choose the last day.';
       else if (lastPossible < today) checks.endDate = `Add the last day, because this started more than ${PERIOD_DAYS_AFTER_START} days ago.`;
     }
-    return { data: { startDate, ...(endDate && { endDate }) }, errors: problems(checks) };
+    return { data: { startDate, time, ...(endDate && { endDate }) }, errors: problems(checks) };
   }, async (data) => {
     if (!await confirmStart(data.startDate)) return;
     await withSession(() => api.post('/cycles', data));
@@ -215,6 +221,7 @@ function LogForm({ finished, onSaved, onCancel }) {
         <Field id="period-end" label={finished ? 'Last day' : 'Last day (optional)'} name="endDate" type="date" min={min} max={today}
           error={errors.endDate} help={finished ? undefined : 'Leave empty if it’s still going.'} />
       </div>
+      <TimeField id="period-time" value={chosenTime ?? clock.time} onChange={setChosenTime} error={errors.time} />
       <FormMessage type={message?.type}>{message?.text}</FormMessage>
       <div className="form-actions">
         <SubmitButton pending={pending} pendingLabel="Saving…">Save period</SubmitButton>
@@ -224,18 +231,23 @@ function LogForm({ finished, onSaved, onCancel }) {
   );
 }
 
-/** Corrects the dates and notes of a logged period. An active one has no last day yet. */
+/** Corrects the dates, time and notes of a logged period. An active one has no last day yet. */
 function EditForm({ item: cycle, onSaved, onCancel }) {
   const { withSession } = useAuth();
   const confirmStart = useContext(ConfirmStart);
   const id = (field) => `${field}-${cycle._id}`;
   const oldStart = dateOnly(cycle.startDate);
   const today = localDate();
+  const [time, setTime] = useState(cycle.time ?? null); // periods from before times have none
   const furthest = addDays(oldStart, START_CORRECTION_DAYS_MAX);
   const starts = { min: addDays(oldStart, -START_CORRECTION_DAYS_MAX), max: furthest < today ? furthest : today };
   const { errors, message, pending, formProps } = useSubmit((form) => {
     const data = { startDate: form.get('startDate'), notes: form.get('notes').trim() };
     const checks = { startDate: dateRangeError(data.startDate, starts.min, starts.max) };
+    if (time) {
+      data.time = time;
+      checks.time = timeError(time, data.startDate === localDate());
+    }
     if (cycle.endDate) {
       data.endDate = form.get('endDate');
       const lastPossible = addDays(data.startDate || oldStart, PERIOD_DAYS_AFTER_START);
@@ -258,6 +270,7 @@ function EditForm({ item: cycle, onSaved, onCancel }) {
             defaultValue={dateOnly(cycle.endDate)} error={errors.endDate} />
         )}
       </div>
+      <TimeField id={id('time')} value={time} onChange={setTime} error={errors.time} />
       <Field as="textarea" id={id('notes')} label="Notes (optional)" name="notes" rows={2} maxLength={500}
         defaultValue={cycle.notes ?? ''} error={errors.notes} />
       {cycle.flow.length > 0 && <p className="field-help">Flow logged on days outside the new dates will be removed.</p>}
@@ -272,6 +285,8 @@ function EditForm({ item: cycle, onSaved, onCancel }) {
 
 const rangeText = (first, last) => (first === last ? shortDate(first) : `${shortDate(first)} – ${shortDate(last)}`);
 
+const startedAt = ({ time }) => `Started at ${formatTime(time)}`;
+
 /** For adding a period while another is still going. */
 const LogFinishedForm = (props) => <LogForm finished {...props} />;
 
@@ -280,6 +295,7 @@ const describePeriod = (cycle) => ({
   title: cycle.endDate ? rangeText(cycle.startDate, cycle.endDate) : `Started ${shortDate(cycle.startDate)}`,
   text: [
     cycle.endDate ? days(cycle.periodLength) : 'In progress',
+    cycle.time && startedAt(cycle),
     cycle.cycleLength && `${days(cycle.cycleLength)} since the one before${isUsualLength(cycle.cycleLength) ? '' : ' (not counted in your average)'}`,
   ].filter(Boolean).join(' · '),
   notes: cycle.notes,

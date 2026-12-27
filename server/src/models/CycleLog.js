@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { FLOW_INTENSITY, CYCLE_PHASES } from '../config/constants.js';
+import { FLOW_INTENSITY, CYCLE_PHASES, TIME_OF_DAY } from '../config/constants.js';
 
 /**
  * CycleLog Model
@@ -53,6 +53,13 @@ const cycleLogSchema = new mongoose.Schema(
     startDate: {
       type:     Date,
       required: [true, 'Start date is required'],
+    },
+
+    // When it started on startDate, in the user's own time, "HH:MM". Null when it isn't known.
+    time: {
+      type:    String,
+      match:   [TIME_OF_DAY, 'Time must be HH:MM'],
+      default: null,
     },
 
     endDate: {

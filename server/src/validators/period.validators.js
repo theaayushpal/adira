@@ -1,6 +1,7 @@
 import { body, param, query } from 'express-validator';
 import { FLOW_INTENSITY, LIMITS } from '../config/constants.js';
 import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
+import { timeRule } from './symptom.validators.js';
 
 /**
  * period.validators.js
@@ -73,6 +74,7 @@ export const startCycleRules = [
     }),
 
   endDateRule,
+  timeRule,
 ];
 
 // ── PATCH /cycles/:cycleId ────────────────────────────────────────
@@ -93,6 +95,7 @@ export const updateCycleRules = [
     }),
 
   endDateRule,
+  timeRule,
 
   body('notes')
     .optional()
@@ -104,8 +107,8 @@ export const updateCycleRules = [
 
   // Without this, an empty update would erase the saved notes
   body().custom((value) => {
-    if ([value?.startDate, value?.endDate, value?.notes].every((field) => field === undefined)) {
-      throw new Error('Provide a start date, end date or notes to update');
+    if ([value?.startDate, value?.endDate, value?.time, value?.notes].every((field) => field === undefined)) {
+      throw new Error('Provide a start date, end date, time or notes to update');
     }
     return true;
   }),
