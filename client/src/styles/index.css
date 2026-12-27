@@ -579,8 +579,8 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* Edge adds its own eye 
 /* Dashboard and profile */
 .member-page { width: min(100% - 2.5rem, 46rem); margin: 0 auto; padding: 2.25rem 0 3.5rem; }
 .member-page > section { margin-top: 2.5rem; }
-.member-page h2 { color: var(--text-dark); font-size: 1.2rem; font-weight: 600; }
-.member-page .section-heading h2 { font-size: 1.4rem; }
+.page-member h1 { font-size: clamp(1.4rem, 3vw, 1.625rem); }
+.member-page h2 { color: var(--text-dark); font-size: 1.06rem; font-weight: 600; letter-spacing: -0.01em; }
 .member-page > .auth-message { margin: 0 0 1rem; }
 .page-intro h1 { overflow-wrap: anywhere; }
 .page-intro p { margin-top: 0.4rem; color: var(--text-mid); font-size: 0.95rem; }
@@ -588,7 +588,6 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* Edge adds its own eye 
 .sprig-stem { fill: none; stroke: #d98aa1; stroke-width: 2; stroke-linecap: round; }
 .cycle-now { display: flex; align-items: center; gap: 2rem; }
 .icon-title { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
-.member-page .icon-title { font-size: 1.35rem; }
 .icon-title svg { flex: none; color: var(--burgundy); }
 .cycle-now .setup-text + .setup-text { margin-top: 0.6rem; }
 .cycle-ring { position: relative; flex: none; width: 168px; height: 168px; }
@@ -605,7 +604,7 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* Edge adds its own eye 
 .fact-cards dd span { display: block; color: var(--text-mid); font-size: 0.84rem; font-weight: 400; }
 .cycle-now ~ .info-note { margin-top: 1rem; }
 .profile-head { display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.25rem; color: var(--text-mid); font-size: 0.92rem; }
-.profile-name { color: var(--text-dark); font-size: 1.2rem; font-weight: 600; overflow-wrap: anywhere; }
+.profile-name { color: var(--text-dark); font-size: 1.06rem; font-weight: 600; overflow-wrap: anywhere; }
 .auth-card > h2 { margin-bottom: 0.6rem; }
 .split-card { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2rem; }
 .split-card aside { display: grid; align-content: start; gap: 1.25rem; padding-top: 0.5rem; }
@@ -638,7 +637,7 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* Edge adds its own eye 
   .setup { align-items: flex-start; padding-top: 1.25rem; }
   .member-page { padding-top: 1.5rem; }
   .section-heading { align-items: flex-start; }
-  .section-heading h1, .section-heading h2, .member-page .section-heading h2 { font-size: 1.25rem; }
+  .section-heading h1 { font-size: 1.25rem; }
   .cycle-now { flex-direction: column; gap: 1.25rem; text-align: center; }
   .icon-title { justify-content: center; }
   .fact-cards, .split-card { grid-template-columns: 1fr; }
@@ -685,8 +684,7 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 /* ── Dashboard ── */
 .dash { container-type: inline-size; width: min(100% - 2.5rem, 1160px); margin: 0 auto; padding: 0 0 2.5rem; }
 .dash h1, .dash h2 { color: #3a0a22; }
-.dash h2 { font-size: 1.12rem; font-weight: 700; letter-spacing: -0.01em; }
-.dash h1 { font-size: clamp(1.6rem, 3.4vw, 2.35rem); font-weight: 700; }
+.dash h2 { font-size: 1.06rem; font-weight: 600; letter-spacing: -0.01em; }
 .dash .auth-card { padding: 1.25rem; border-radius: 18px; }
 .dash-welcome { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 190px; }
 .dash-welcome img { flex: none; align-self: flex-end; width: 176px; height: auto; margin: 0.4rem 7% -4px 0; }
@@ -696,7 +694,6 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .dash-row > :only-child { grid-column: 1 / -1; }
 .dash .cycle-now > div:last-child { padding-left: 1.75rem; border-left: 1px solid var(--line); min-height: 110px; align-content: center; }
 .dash .cycle-now { gap: 1.75rem; }
-.dash .icon-title { font-size: 1.35rem; }
 .dash .fact-cards { margin-top: 1.1rem; }
 .dash .fact-cards > div { padding: 0.8rem 1rem; border: none; background: var(--cream); }
 .dash .fact-cards svg { grid-row: span 2; align-self: center; color: var(--burgundy); }
@@ -810,8 +807,8 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 h2 + .article-list { margin-top: 0.8rem; }
 .member-page > .article { padding: 1.5rem; }
 .article { color: var(--text-dark); font-size: 0.98rem; line-height: 1.7; overflow-wrap: anywhere; }
-.article h1 { margin: 0.2rem 0 0.8rem; font-size: clamp(1.45rem, 4vw, 1.9rem); font-weight: 700; line-height: 1.25; }
-.article h2 { margin: 1.5rem 0 0.4rem; font-size: 1.12rem; }
+.article h1 { margin: 0.2rem 0 0.8rem; }
+.article h2 { margin: 1.5rem 0 0.4rem; }
 .article > p + p { margin-top: 0.7rem; }
 .article > :is(ul, ol) { margin: 0.4rem 0 0.8rem; padding-left: 1.25rem; list-style: disc; }
 .article li + li { margin-top: 0.2rem; }
@@ -832,7 +829,7 @@ h2 + .article-list { margin-top: 0.8rem; }
 /* ── Insights ── */
 .insight-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-top: 1.25rem; }
 .insight-row .auth-card { padding: 1.25rem; }
-.member-page .insight-row .icon-title { justify-content: flex-start; margin-bottom: 0.2rem; font-size: 1.08rem; }
+.member-page .insight-row .icon-title { justify-content: flex-start; margin-bottom: 0.2rem; }
 .insight-row .setup-text { margin-top: 0.5rem; }
 .insight-note { color: var(--text-mid); font-size: 0.86rem; }
 .bar-list { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 0.6rem 0.75rem; margin-top: 0.9rem; list-style: none; font-size: 0.86rem; }

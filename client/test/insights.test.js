@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cycleInsights, logsInRange, symptomBars, wellbeingFacts } from '../src/lib/insights.js';
+import { cycleInsights, logDays, logsInRange, symptomBars, wellbeingFacts } from '../src/lib/insights.js';
 
 const cycle = (startDate, cycleLength, periodLength = 5) => ({
   _id: startDate, startDate: `${startDate}T00:00:00.000Z`, endDate: '2026-12-31T00:00:00.000Z', cycleLength, periodLength,
@@ -34,16 +34,27 @@ test('only answered days inside the range count, today included', () => {
 
 test('symptoms are counted per logged day, most common first', () => {
   const logs = [log('a', { cramps: 0, headache: true }), log('b', { cramps: 3, headache: true }), log('c', { fatigue: null })];
-  assert.deepEqual(symptomBars(logs).map(({ label, text }) => [label, text]), [['Headache', '2 of 3 days'], ['Cramps', '1 of 3 days']]);
-  assert.deepEqual(symptomBars([log('a')]), []);
+  assert.deepEqual(symptomBars(logDays(logs)).map(({ label, text }) => [label, text]), [['Headache', '2 of 3 days'], ['Cramps', '1 of 3 days']]);
+  assert.deepEqual(symptomBars([[log('a')]]), []);
 });
 
 test('mood, energy and sleep use only the days they were answered', () => {
-  const values = (logs) => wellbeingFacts(logs).map(({ value, note }) => [value, note]);
+  const values = (logs) => wellbeingFacts(logDays(logs)).map(({ value, note }) => [value, note]);
   assert.deepEqual(values([
     log('a', {}, { mood: 'calm', energyLevel: 3 }, { sleep: 7 }), log('b', {}, { mood: 'calm', energyLevel: 4 }, { sleep: 7.5 }), log('c', {}, { mood: 'low' }),
   ]), [['Calm', 'from 3 days'], ['3.5 of 5', 'from 2 days'], ['7.3 hours', 'from 2 days']]);
-  assert.equal(values(['calm', 'low'].map((mood) => log('a', {}, { mood })))[0][0], 'Calm and Low');
-  assert.equal(values(['calm', 'low', 'sad'].map((mood) => log('a', {}, { mood })))[0][0], 'Varies');
+  assert.equal(values(['calm', 'low'].map((mood, day) => log(`${day}`, {}, { mood })))[0][0], 'Calm and Low');
+  assert.equal(values(['calm', 'low', 'sad'].map((mood, day) => log(`${day}`, {}, { mood })))[0][0], 'Varies');
   assert.deepEqual(values([log('a')])[2], ['Not logged', null]);
+});
+
+test('several logs on one day count as one day', () => {
+  const logged = logDays([
+    log('a', { headache: true }, { mood: 'calm', energyLevel: 1 }, { sleep: 8 }), log('a', { headache: true }, { mood: 'calm', energyLevel: 5 }),
+    log('b', {}, { mood: 'low', energyLevel: 4 }, { sleep: 6 }),
+  ]);
+  assert.equal(logged.length, 2);
+  assert.equal(symptomBars(logged)[0].text, '1 of 2 days');
+  assert.deepEqual(wellbeingFacts(logged).map(({ value, note }) => [value, note]),
+    [['Calm and Low', 'from 2 days'], ['3.5 of 5', 'from 2 days'], ['7 hours', 'from 2 days']]);
 });

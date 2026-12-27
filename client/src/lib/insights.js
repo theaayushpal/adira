@@ -3,7 +3,7 @@ import { localDate } from './onboarding.js';
 import { SYMPTOMS, describeLog, logValue } from './symptoms.js';
 
 export const PERIODS_NEEDED = 3;
-export const LOGS_NEEDED = 7;
+export const LOGS_NEEDED = 5;
 export const RANGES = [30, 90];
 const RECENT = 6; // the server also averages the last 6 ended periods
 
@@ -43,6 +43,13 @@ export const logsInRange = (logs, range, now = new Date()) => {
   return logs.filter((log) => dateOnly(log.date) >= first && describeLog(log) !== 'Nothing recorded');
 };
 
+/** Groups logs by day, so several logs on one day still count as one day. */
+export const logDays = (logs) => {
+  const groups = {};
+  for (const log of logs) (groups[dateOnly(log.date)] ??= []).push(log);
+  return Object.values(groups);
+};
+
 const TRACKED = [
   { value: 'physical.cramps', label: 'Cramps' },
   { value: 'physical.fatigue', label: 'Tiredness' },
@@ -50,28 +57,32 @@ const TRACKED = [
 ];
 
 /** How many of the logged days had each symptom, most common first. */
-export const symptomBars = (logs) => TRACKED
-  .map(({ value, label }) => ({ key: value, label, value: logs.filter((log) => logValue(log, value)).length }))
+export const symptomBars = (loggedDays) => TRACKED
+  .map(({ value, label }) => ({ key: value, label, value: loggedDays.filter((logs) => logs.some((log) => logValue(log, value))).length }))
   .filter(({ value }) => value > 0)
   .sort((a, b) => b.value - a.value)
-  .map((bar) => ({ ...bar, text: `${bar.value} of ${logs.length} days` }));
+  .map((bar) => ({ ...bar, text: `${bar.value} of ${loggedDays.length} days` }));
 
 /** Mood, energy and sleep. Each uses only the days it was answered. */
-export function wellbeingFacts(logs) {
-  const answers = (path) => logs.map((log) => logValue(log, path)).filter((value) => value !== null);
+export function wellbeingFacts(loggedDays) {
+  // One list of answers for each day that has any
+  const answers = (path) => loggedDays
+    .map((logs) => logs.map((log) => logValue(log, path)).filter((value) => value !== null))
+    .filter((values) => values.length > 0);
+  const dailyAverage = (values) => oneDecimal(average(values.map(average)));
   const fact = (icon, label, values, describe) => ({
     icon, label, value: values.length ? describe(values) : 'Not logged', note: values.length ? `from ${days(values.length)}` : null,
   });
   return [
     fact('smile', 'Most common mood', answers('emotional.mood'), (moods) => {
       const counts = {};
-      for (const mood of moods) counts[mood] = (counts[mood] ?? 0) + 1;
+      for (const mood of moods.flatMap((values) => [...new Set(values)])) counts[mood] = (counts[mood] ?? 0) + 1;
       const most = Math.max(...Object.values(counts));
       const top = Object.keys(counts).filter((mood) => counts[mood] === most);
       if (top.length > 2) return 'Varies';
       return top.map((mood) => mood[0].toUpperCase() + mood.slice(1)).join(' and ');
     }),
-    fact('bolt', 'Average energy', answers('emotional.energyLevel'), (levels) => `${oneDecimal(average(levels))} of 5`),
-    fact('moon', 'Average sleep', answers('lifestyle.sleep'), (hours) => `${oneDecimal(average(hours))} hours`),
+    fact('bolt', 'Average energy', answers('emotional.energyLevel'), (levels) => `${dailyAverage(levels)} of 5`),
+    fact('moon', 'Average sleep', answers('lifestyle.sleep'), (hours) => `${dailyAverage(hours)} hours`),
   ];
 }

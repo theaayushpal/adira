@@ -7,12 +7,12 @@ import FormMessage from '../components/form/FormMessage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
 import { days } from '../lib/cycle.js';
-import { LOGS_NEEDED, RANGES, cycleInsights, logsInRange, symptomBars, wellbeingFacts } from '../lib/insights.js';
+import { LOGS_NEEDED, RANGES, cycleInsights, logDays, logsInRange, symptomBars, wellbeingFacts } from '../lib/insights.js';
 import { localDate } from '../lib/onboarding.js';
 
 const LONGEST = Math.max(...RANGES);
 
-/** The latest cycles and up to 90 days of symptom logs (two pages of 50). */
+/** The latest cycles and the last 90 days of symptom logs, 50 at a time. */
 function useInsightsData() {
   const { withSession } = useAuth();
   const [state, setState] = useState({ data: null, error: '' });
@@ -22,8 +22,10 @@ function useInsightsData() {
     const get = (path) => withSession(() => api.get(path, { signal }));
     const logsPage = (page) => get(`/symptoms?startDate=${localDate(1 - LONGEST)}&limit=50&page=${page}`);
     try {
-      const [cycles, ...logs] = await Promise.all([get('/cycles?limit=7'), logsPage(1), logsPage(2)]);
-      setState({ data: { cycles: cycles.data.items, logs: logs.flatMap(({ data }) => data.items) }, error: '' });
+      const [cycles, first] = await Promise.all([get('/cycles?limit=7'), logsPage(1)]);
+      const others = Array.from({ length: Math.max(0, first.data.pagination.totalPages - 1) }, (_, index) => logsPage(index + 2));
+      const logs = [first, ...await Promise.all(others)].flatMap(({ data }) => data.items);
+      setState({ data: { cycles: cycles.data.items, logs }, error: '' });
     } catch (error) {
       if (error.name !== 'AbortError') setState((current) => ({ ...current, error: error.message }));
     }
@@ -73,26 +75,26 @@ function CycleCards({ cycles: logged }) {
 }
 
 function SymptomCards({ logs: all, range }) {
-  const logs = logsInRange(all, range);
-  const missing = LOGS_NEEDED - logs.length;
-  const symptoms = symptomBars(logs);
+  const logged = logDays(logsInRange(all, range));
+  const missing = LOGS_NEEDED - logged.length;
+  const symptoms = symptomBars(logged);
   const needsMore = missing > 0 && (
     <NeedsMore to="/symptoms" action="Log symptoms">
-      {logsInRange(all, LONGEST).length >= LOGS_NEEDED ? `Choose ${LONGEST} days, or log` : 'Log'} {missing} more {missing === 1 ? 'day' : 'days'} to see this.
+      {logDays(logsInRange(all, LONGEST)).length >= LOGS_NEEDED ? `Choose ${LONGEST} days, or log` : 'Log'} {missing} more {missing === 1 ? 'day' : 'days'} to see this.
     </NeedsMore>
   );
-  const note = !needsMore && `From ${days(logs.length)} you logged`;
+  const note = !needsMore && `From ${days(logged.length)} you logged`;
   return (
     <div className="insight-row" aria-live="polite">
       <Card icon="pulse" title="Common symptoms" note={note}>
         {needsMore || (symptoms.length > 0
-          ? <BarList bars={symptoms} max={logs.length} />
+          ? <BarList bars={symptoms} max={logged.length} />
           : <p className="setup-text">You didn’t log any symptoms on these days.</p>)}
       </Card>
       <Card icon="smile" title="Mood, energy and sleep" note={note}>
         {needsMore || (
           <dl className="insight-facts">
-            {wellbeingFacts(logs).map((fact) => (
+            {wellbeingFacts(logged).map((fact) => (
               <div key={fact.label}>
                 <Icon name={fact.icon} size={24} />
                 <dt>{fact.label}</dt>
