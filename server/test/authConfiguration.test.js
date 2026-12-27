@@ -37,8 +37,25 @@ test('Google OAuth routes return a 503 guard error when configuration is absent'
   }
 });
 
-test('Google OAuth is considered configured only when all three variables are present', () => {
+const reportedProviders = async () => {
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/auth/providers`);
+    assert.equal(response.status, 200);
+    return (await response.json()).data;
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+};
+
+test('Google OAuth is considered configured only when all three variables are present', async () => {
+  // One variable is still set by the partial-configuration test above
+  assert.deepEqual(await reportedProviders(), { google: false });
+
   for (const name of googleVariables) process.env[name] = `test-${name.toLowerCase()}`;
 
   assert.equal(isGoogleOAuthConfigured(), true);
+  assert.deepEqual(await reportedProviders(), { google: true });
 });

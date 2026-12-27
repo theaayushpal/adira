@@ -51,6 +51,7 @@
 | POST | `/auth/register` | Register with email and password | No |
 | POST | `/auth/login` | Login with email and password | No |
 | GET | `/auth/csrf-token` | Issue signed CSRF token and cookie | No |
+| GET | `/auth/providers` | Report which optional sign-in methods are set up: `{ "google": false }` | No |
 | GET | `/auth/google` | Initiate Google OAuth | No |
 | GET | `/auth/google/callback` | Google OAuth callback | No |
 | POST | `/auth/logout` | Sign out user | Yes |

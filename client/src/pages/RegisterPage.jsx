@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import AuthPanel from '../components/AuthPanel.jsx';
+import GoogleSignIn from '../components/GoogleSignIn.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { apiUrl } from '../lib/api.js';
 
 export default function RegisterPage() {
   const { signUp, user, status } = useAuth();
@@ -35,10 +35,9 @@ export default function RegisterPage() {
     }
     setPending(true);
     try {
-      const createdUser = await signUp({ name, email, password });
-      const notice = createdUser?.name ? `Your account is ready, ${createdUser.name}.` : 'Your account was created successfully.';
+      await signUp({ name, email, password });
       const destination = location.state?.from?.pathname || '/dashboard';
-      navigate(destination.startsWith('/') ? destination : '/dashboard', { replace: true, state: { notice } });
+      navigate(destination.startsWith('/') ? destination : '/dashboard', { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'Account creation failed. Please try again.');
     } finally {
@@ -66,8 +65,7 @@ export default function RegisterPage() {
           {pending ? 'Creating account…' : 'Create account'}
         </button>
       </form>
-      <div className="auth-divider"><span>or</span></div>
-      <a className="auth-google" href={apiUrl('/auth/google')}>Continue with Google</a>
+      <GoogleSignIn />
       <p className="auth-note">Your session stays in a secure, HttpOnly browser cookie.</p>
     </AuthPanel>
   );

@@ -7,6 +7,7 @@ import {
   logout,
   getMe,
   getCsrfToken,
+  getProviders,
 } from '../controllers/auth.controller.js';
 import { registerRules, loginRules } from '../validators/auth.validators.js';
 import validate from '../middlewares/validate.js';
@@ -20,6 +21,7 @@ import { authLimiter } from '../middlewares/rateLimiter.js';
  * Route map:
  *  POST /api/v1/auth/register            → register (public)
  *  POST /api/v1/auth/login               → login    (public)
+ *  GET  /api/v1/auth/providers           → getProviders (public)
  *  GET  /api/v1/auth/google              → googleAuth (public, Passport redirect)
  *  GET  /api/v1/auth/google/callback     → googleCallback (public, Passport callback)
  *  POST /api/v1/auth/logout              → logout   (protected)
@@ -35,6 +37,9 @@ const router = Router();
 
 // GET /api/v1/auth/csrf-token — browser obtains a signed token before writes.
 router.get('/csrf-token', getCsrfToken);
+
+// GET /api/v1/auth/providers — which optional sign-in methods are set up.
+router.get('/providers', getProviders);
 
 // ── Email / Password ──────────────────────────────────────────────
 

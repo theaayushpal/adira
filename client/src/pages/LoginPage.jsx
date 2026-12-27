@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import AuthPanel from '../components/AuthPanel.jsx';
+import GoogleSignIn from '../components/GoogleSignIn.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { apiUrl } from '../lib/api.js';
 
 export default function LoginPage() {
   const { signIn, user, status } = useAuth();
@@ -15,6 +15,13 @@ export default function LoginPage() {
     ? 'Google sign-in could not be completed. You can try again or sign in with email.'
     : '');
   const [notice, setNotice] = useState(location.state?.notice || '');
+
+  // The notice is already on screen; drop it from history so a reload doesn't repeat it.
+  useEffect(() => {
+    if (!location.state?.notice) return;
+    const { notice: _shown, ...state } = location.state;
+    navigate(`${location.pathname}${location.search}`, { replace: true, state });
+  }, [location, navigate]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -50,8 +57,7 @@ export default function LoginPage() {
           {pending ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
-      <div className="auth-divider"><span>or</span></div>
-      <a className="auth-google" href={apiUrl('/auth/google')}>Continue with Google</a>
+      <GoogleSignIn />
       <p className="auth-note">Your session stays in a secure, HttpOnly browser cookie.</p>
     </AuthPanel>
   );

@@ -64,6 +64,14 @@ const frontendRedirect = (path, errorCode) => {
   return target.toString();
 };
 
+/**
+ * getProviders
+ * GET /api/v1/auth/providers
+ * Lets the frontend hide sign-in methods this server cannot use.
+ */
+export const getProviders = (req, res) =>
+  ApiResponse.send(res, 200, 'Sign-in methods retrieved', { google: isGoogleOAuthConfigured() });
+
 // ── Google OAuth ──────────────────────────────────────────────────
 
 /**
