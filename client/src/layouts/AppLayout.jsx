@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { Outlet, useLocation } from 'react-router';
+import { lazy, Suspense, useEffect } from 'react';
+import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { PageBackdrop } from '../components/Illustrations.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import Sidebar from '../components/Sidebar.jsx';
@@ -10,11 +10,18 @@ import { isAuthPath } from '../lib/authPaths.js';
 const AmbientCanvas = lazy(() => import('../components/AmbientCanvas.jsx'));
 
 export default function AppLayout() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const navigationType = useNavigationType();
   const focused = isAuthPath(pathname);
   const home = pathname === '/';
   const { user } = useAuth();
   const member = !home && !focused && Boolean(user?.profile?.onboardingDone);
+
+  // A new page starts at the top; the back button keeps its place
+  useEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <>
       {home ? <Suspense fallback={null}><AmbientCanvas /></Suspense> : <PageBackdrop />}

@@ -148,7 +148,7 @@ export const getContentFeed = async (userId, filters = {}) => {
  * getArticleBySlug
  * Fetches a single published article by slug.
  * Increments view count atomically.
- * Attaches isBookmarked for the current user.
+ * Attaches isBookmarked and hasVotedHelpful for the current user.
  * Attaches up to 3 related articles by matching tags.
  *
  * @param {string} userId
@@ -175,6 +175,8 @@ export const getArticleBySlug = async (userId, slug) => {
     contentId: article._id,
   });
 
+  const hasVotedHelpful = Boolean(await EducationalContent.exists({ _id: article._id, helpfulVoters: userId }));
+
   // ── Related articles ─────────────────────────────────────────────
   // Up to 3 articles sharing at least one tag, excluding current article
   const relatedArticles = await EducationalContent.find({
@@ -190,6 +192,7 @@ export const getArticleBySlug = async (userId, slug) => {
   return {
     ...article,
     isBookmarked:    !!bookmark,
+    hasVotedHelpful,
     relatedArticles,
   };
 };

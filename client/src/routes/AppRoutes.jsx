@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import AppLayout from '../layouts/AppLayout.jsx';
 import AskPage from '../pages/AskPage.jsx';
@@ -16,6 +17,8 @@ import RegisterPage from '../pages/RegisterPage.jsx';
 import SymptomsPage from '../pages/SymptomsPage.jsx';
 import ProtectedRoute from './ProtectedRoute.jsx';
 
+const ArticlePage = lazy(() => import('../pages/ArticlePage.jsx')); // keeps the Markdown reader out of the first load
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -32,6 +35,7 @@ export default function AppRoutes() {
         <Route path="period" element={<ProtectedRoute><PeriodPage /></ProtectedRoute>} />
         <Route path="symptoms" element={<ProtectedRoute><SymptomsPage /></ProtectedRoute>} />
         <Route path="learn" element={<ProtectedRoute><LearnPage /></ProtectedRoute>} />
+        <Route path="learn/:slug" element={<ProtectedRoute><ArticlePage /></ProtectedRoute>} />
         <Route path="ask" element={<ProtectedRoute><AskPage /></ProtectedRoute>} />
         <Route path="profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="*" element={<NotFoundPage />} />

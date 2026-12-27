@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
+    "content": "node scripts/content.js",
     "test": "node --test"
   },
   "keywords": [],

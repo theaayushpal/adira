@@ -9,7 +9,7 @@ export default function usePages(path, limit) {
 
   const load = useCallback(async (page, signal) => {
     try {
-      const { data } = await withSession(() => api.get(`${path}?page=${page}&limit=${limit}`, { signal }));
+      const { data } = await withSession(() => api.get(`${path}${path.includes('?') ? '&' : '?'}page=${page}&limit=${limit}`, { signal }));
       setState((current) => ({
         items: page === 1 ? data.items : [...current.items, ...data.items],
         page,

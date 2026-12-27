@@ -2067,6 +2067,7 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
         "helpfulCount": 203
       },
       "isBookmarked": false,
+      "hasVotedHelpful": false,
       "publishedAt": "2026-05-10T00:00:00.000Z",
       "relatedArticles": [
         {
