@@ -185,3 +185,10 @@ export const onboardingRules = [
       return true;
     }),
 ];
+
+// ── POST /users/me/delete ─────────────────────────────────────────
+// Which one is needed depends on the account, so the service checks that
+export const deleteAccountRules = [
+  body('password').optional().isString().withMessage('Enter your password.'),
+  body('confirm').optional().isString().withMessage('Type DELETE to confirm.'),
+];

@@ -100,6 +100,16 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  /** Deletes the account and its data for good. A wrong password is refused by the server. */
+  const deleteAccount = useCallback(async (answer) => {
+    await withSession(() => api.post('/users/me/delete', answer));
+    clearCsrfToken();
+    setUser(null);
+    setStatus('unauthenticated');
+    setSessionError('');
+    setSessionNotice('Your account and everything in it has been deleted.');
+  }, [withSession]);
+
   /** Reads the account again after something else, such as a logged period, changed it. */
   const refreshUser = useCallback(async () => {
     const response = await withSession(() => api.get('/auth/me'));
@@ -126,7 +136,7 @@ export function AuthProvider({ children }) {
   }, [withSession]);
 
   const value = {
-    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, startDemo, signOut,
+    user, status, sessionError, sessionNotice, restoreSession, signIn, signUp, startDemo, signOut, deleteAccount,
     withSession, refreshUser, completeOnboarding, updateProfile, updatePreferences,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

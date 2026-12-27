@@ -71,3 +71,18 @@ test('the number of demo accounts is limited', async () => {
   await models.User.insertMany(Array.from({ length: LIMITS.DEMO_ACCOUNTS_MAX }, (_, i) => ({ name: 'Demo', email: `demo-${i}@example.invalid`, isDemo: true })));
   assert.equal((await openDemo()).status, 503);
 });
+
+test('one visitor can open only a few demos a day', async () => {
+  const { LIMITS } = await import('../../src/config/constants.js');
+  await models.User.deleteMany({ isDemo: true });
+  const ip = '10.8.0.1';
+  const open = async () => {
+    const client = new TestClient(app.baseUrl);
+    const { body } = await client.get('/auth/csrf-token'); // from another address, to stay under the general limit
+    client.ip = ip;
+    return client.raw('POST', '/auth/demo', { headers: { 'X-CSRF-Token': body.data.csrfToken } });
+  };
+  for (let i = 0; i < LIMITS.DEMOS_PER_DAY; i += 1) assert.equal((await open()).status, 201);
+  assert.equal((await open()).status, 429);
+  assert.equal((await openDemo()).status, 201);
+});

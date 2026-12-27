@@ -60,6 +60,7 @@
 | PATCH | `/users/me` | Update profile fields | Yes |
 | PATCH | `/users/me/preferences` | Update notification preferences | Yes |
 | PATCH | `/users/me/privacy` | Update privacy settings | Yes |
+| POST | `/users/me/delete` | Permanently delete the account and its data. Send `password`, or `confirm: "DELETE"` if the account has none | Yes |
 | GET | `/cycles` | Get all cycles for user | Yes |
 | POST | `/cycles` | Start a new cycle | Yes |
 | GET | `/cycles/active` | Get currently active cycle | Yes |
@@ -268,6 +269,9 @@ The JWT payload is an internal server-side claim set and is identical regardless
 | Route Group | Limit |
 |-------------|-------|
 | `POST /auth/*` | 10 requests per minute per IP |
+| `POST /auth/login`, `POST /users/me/delete` | Also 10 failed tries per account in 15 minutes |
+| `POST /auth/demo` | Also 10 demos per day per IP |
+| `POST /ask` | 20 answers per day per member, 5 for a demo account, 60 per IP |
 | All other routes | 100 requests per minute per authenticated user |
 | Exceeding limit | Returns `429 Too Many Requests` |
 

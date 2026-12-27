@@ -5,6 +5,8 @@ import {
   updatePrivacy,
   completeOnboarding,
 } from '../services/user.service.js';
+import { deleteOwnAccount } from '../services/account.service.js';
+import { clearSessionCookies } from '../utils/authCookie.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import asyncHandler from '../utils/asyncHandler.js';
 
@@ -19,6 +21,7 @@ import asyncHandler from '../utils/asyncHandler.js';
  *  - updatePreferences   → PATCH /api/v1/users/me/preferences
  *  - updatePrivacy       → PATCH /api/v1/users/me/privacy
  *  - completeOnboarding  → POST  /api/v1/users/me/onboarding
+ *  - deleteMe            → POST  /api/v1/users/me/delete
  *
  * req.user is always populated by authenticate middleware before
  * any of these controllers are reached — no need to re-verify identity.
@@ -119,4 +122,14 @@ export const onboarding = asyncHandler(async (req, res) => {
   });
 
   return ApiResponse.send(res, 200, 'Onboarding complete', result);
+});
+
+// ── POST /api/v1/users/me/delete ─────────────────────────────────
+
+/** Permanently deletes the account and all its data, then signs the browser out. */
+export const deleteMe = asyncHandler(async (req, res) => {
+  const { password, confirm } = req.body;
+  await deleteOwnAccount(req.user._id, { password, confirm });
+  clearSessionCookies(res);
+  return ApiResponse.send(res, 200, 'Account deleted', {});
 });

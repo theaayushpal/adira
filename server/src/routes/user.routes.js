@@ -5,14 +5,17 @@ import {
   updateMyPreferences,
   updateMyPrivacy,
   onboarding,
+  deleteMe,
 } from '../controllers/user.controller.js';
 import {
   updateProfileRules,
   updatePreferencesRules,
   updatePrivacyRules,
   onboardingRules,
+  deleteAccountRules,
 } from '../validators/user.validators.js';
 import validate from '../middlewares/validate.js';
+import { passwordLimiter } from '../middlewares/rateLimiter.js';
 import authenticate from '../middlewares/authenticate.js';
 
 /**
@@ -25,6 +28,7 @@ import authenticate from '../middlewares/authenticate.js';
  *  PATCH /api/v1/users/me/preferences     → updateMyPreferences
  *  PATCH /api/v1/users/me/privacy         → updateMyPrivacy
  *  POST  /api/v1/users/me/onboarding      → onboarding
+ *  POST  /api/v1/users/me/delete          → deleteMe
  *
  * All routes are protected — authenticate runs first on every route.
  * Middleware order per route:
@@ -55,5 +59,9 @@ router.patch('/me/privacy', updatePrivacyRules, validate, updateMyPrivacy);
 
 // ── POST /api/v1/users/me/onboarding ─────────────────────────────
 router.post('/me/onboarding', onboardingRules, validate, onboarding);
+
+// ── POST /api/v1/users/me/delete ─────────────────────────────────
+// POST rather than DELETE, because some proxies drop the body of a DELETE request
+router.post('/me/delete', deleteAccountRules, validate, passwordLimiter, deleteMe);
 
 export default router;

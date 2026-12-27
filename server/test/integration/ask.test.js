@@ -113,4 +113,40 @@ test('each member has a daily limit, and failed answers do not use it up', async
   assert.equal(refused.status, 429);
   assert.match(refused.body.message, /tomorrow/);
   assert.equal((await client.post('/ask', { question: 'Cramps?' })).status, 200);
+  assert.equal((await one.post('/ask', { question: 'I want to die' })).body.data.urgent, true); // always answered
+});
+
+test('a demo account gets fewer questions', async () => {
+  const demo = new TestClient(app.baseUrl);
+  await demo.post('/auth/demo');
+  for (let i = 0; i < 5; i += 1) assert.equal((await demo.post('/ask', { question: 'Cramps?' })).status, 200);
+  const refused = await demo.post('/ask', { question: 'Cramps?' });
+  assert.equal(refused.status, 429);
+  assert.match(refused.body.message, /Sign up/);
+});
+
+test('many accounts on one internet address share a daily limit', async () => {
+  const people = [];
+  for (let i = 0; i < 4; i += 1) {
+    const person = new TestClient(app.baseUrl);
+    await person.register(`shared-${i}@example.com`);
+    person.ip = `10.9.0.${i}`; // the general limit is per minute, so ask from the shared address one group at a time
+    people.push(person);
+  }
+  const { LIMITS } = await import('../../src/config/constants.js');
+  let used = 0;
+  let refused;
+  for (const person of people) {
+    const own = person.ip;
+    for (let i = 0; i < 20 && !refused; i += 1) {
+      person.ip = own;
+      const { body } = await person.get('/auth/csrf-token');
+      person.ip = '10.9.1.1';
+      const answer = await person.raw('POST', '/ask', { body: { question: 'Cramps?' }, headers: { 'X-CSRF-Token': body.data.csrfToken } });
+      if (answer.status === 200) used += 1;
+      else refused = answer;
+    }
+  }
+  assert.equal(used, LIMITS.ADDRESS_QUESTIONS_PER_DAY);
+  assert.match(refused.body.message, /network/);
 });

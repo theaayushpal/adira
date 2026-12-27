@@ -37,6 +37,12 @@ export const setAuthCookie = (res, token) => {
 };
 export const clearAuthCookie = (res) => res.clearCookie(AUTH_COOKIE_NAME, cookieOptions());
 
+/** Everything a signed-in browser holds. */
+export const clearSessionCookies = (res) => {
+  clearAuthCookie(res);
+  res.clearCookie(CSRF_COOKIE_NAME, cookieOptions({ httpOnly: false }));
+};
+
 const csrfSigningKey = () => {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error('JWT_SECRET is required to sign CSRF tokens');

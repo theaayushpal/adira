@@ -13,7 +13,7 @@ import asyncHandler from '../utils/asyncHandler.js';
 import { isGoogleOAuthConfigured } from '../config/passport.js';
 import {
   AUTH_COOKIE_NAME, OAUTH_STATE_COOKIE_NAME, cookieOptions, parseCookie,
-  setAuthCookie, clearAuthCookie, createCsrfToken, CSRF_COOKIE_NAME, matchesOAuthState,
+  setAuthCookie, clearSessionCookies, createCsrfToken, CSRF_COOKIE_NAME, matchesOAuthState,
 } from '../utils/authCookie.js';
 
 /**
@@ -174,8 +174,7 @@ export const googleCallback = [
  */
 export const logout = asyncHandler(async (req, res) => {
   await endSessions(req.user._id);
-  clearAuthCookie(res);
-  res.clearCookie(CSRF_COOKIE_NAME, cookieOptions({ httpOnly: false }));
+  clearSessionCookies(res);
   return ApiResponse.send(res, 200, 'Logged out successfully', {});
 });
 

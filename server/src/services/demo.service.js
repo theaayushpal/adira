@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import User from '../models/User.js';
 import CycleLog from '../models/CycleLog.js';
 import SymptomLog from '../models/SymptomLog.js';
-import Bookmark from '../models/Bookmark.js';
 import ApiError from '../utils/ApiError.js';
 import { addDays, daysBetween } from '../utils/dateHelpers.js';
 import { LIMITS } from '../config/constants.js';
+import { deleteAccounts } from './account.service.js';
 import { generateToken } from './auth.service.js';
 import { startCycle } from './period.service.js';
 
@@ -22,10 +22,7 @@ const LOGGED_DAYS = 90;
 /** Only ever touches accounts marked isDemo. */
 const deleteOldDemos = async () => {
   const oldest = new Date(Date.now() - LIMITS.DEMO_HOURS * 3_600_000);
-  const userId = { $in: await User.distinct('_id', { isDemo: true, createdAt: { $lt: oldest } }) };
-  if (userId.$in.length === 0) return;
-  await Promise.all([CycleLog, SymptomLog, Bookmark].map((model) => model.deleteMany({ userId })));
-  await User.deleteMany({ _id: userId, isDemo: true });
+  await deleteAccounts(await User.distinct('_id', { isDemo: true, createdAt: { $lt: oldest } }));
 };
 
 /** Made-up entries for two of every three days, following a typical cycle. Today is left for the visitor. */

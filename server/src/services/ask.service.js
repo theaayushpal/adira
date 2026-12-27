@@ -32,6 +32,8 @@ Fields: "answer" is your reply. "sources" lists the numbers of the articles you 
 const SELF_HARM = /\b(suicid\w*|self[\s-]?harm\w*|(kill|hurt|harm|cut)(ing)? my ?self|end(ing)? my life|want to die|don['’]?t want to live)\b/i;
 const SUPPORT = 'I’m really sorry you’re dealing with this. I’m an AI and can’t give the support you deserve, but a person can. Please talk to someone you trust now, such as a family member, friend, teacher or doctor. If you might hurt yourself, call your local emergency number right away.';
 
+export const needsSupport = (text) => SELF_HARM.test(text);
+
 /** Removes email addresses and long numbers, in case someone types their contact details. */
 export const hideContactDetails = (text) => text
   .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email removed]')
@@ -106,9 +108,9 @@ const callGroq = async (key, messages) => {
  * @returns {Promise<{ answer: string, urgent: boolean, sources: { title: string, slug: string }[] }>}
  */
 export const askQuestion = async (question, earlier = []) => {
-  if (SELF_HARM.test(question)) return { answer: SUPPORT, urgent: true, sources: [] };
+  if (needsSupport(question)) return { answer: SUPPORT, urgent: true, sources: [] };
 
-  const previous = earlier.filter((text) => !SELF_HARM.test(text));
+  const previous = earlier.filter((text) => !needsSupport(text));
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) throw new ApiError(503, 'The assistant isn’t set up yet. Please try again later.');
 

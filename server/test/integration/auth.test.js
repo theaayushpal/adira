@@ -111,7 +111,7 @@ test('rate limiting counts each visitor separately behind the hosting proxy', as
   let last;
   for (let i = 0; i < 11; i += 1) last = await noisy.post('/auth/login', { email: 'x@example.com', password: 'nope' });
   assert.equal(last.status, 429);
-  const other = await new TestClient(app.baseUrl).post('/auth/login', { email: 'x@example.com', password: 'nope' });
+  const other = await new TestClient(app.baseUrl).post('/auth/login', { email: 'y@example.com', password: 'nope' });
   assert.equal(other.status, 401);
 });
 

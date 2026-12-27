@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import Avatar from '../components/Avatar.jsx';
 import AvatarPicker from '../components/AvatarPicker.jsx';
+import DeleteAccount from '../components/DeleteAccount.jsx';
 import Icon from '../components/Icon.jsx';
 import { CalendarArt } from '../components/Illustrations.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
@@ -251,6 +252,11 @@ export default function ProfilePage() {
             )}
           </ProfileForm>
         </div>
+      </section>
+
+      <section aria-label="Delete account">
+        <SectionHeading icon="trash" title="Delete account">Remove your account and everything in it.</SectionHeading>
+        <DeleteAccount />
       </section>
     </div>
   );

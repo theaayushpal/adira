@@ -104,6 +104,9 @@ export const LIMITS = {
   PERIOD_LENGTH_MAX: 11, // the longest period that can be logged
   DEMO_HOURS: 24, // how long a demo account is kept
   DEMO_ACCOUNTS_MAX: 100,
+  DEMOS_PER_DAY: 10, // per internet address
+  WRONG_PASSWORDS_MAX: 10, // per account, in WRONG_PASSWORD_MINUTES
+  WRONG_PASSWORD_MINUTES: 15,
   PASSWORD_BYTES_MAX: 72, // bcrypt ignores everything after this
   POST_TITLE_MIN: 5,
   POST_TITLE_MAX: 150,
@@ -122,6 +125,8 @@ export const LIMITS = {
   QUESTION_MAX: 300, // Ask ADIRA
   QUESTIONS_REMEMBERED: 2,
   QUESTIONS_PER_DAY: 20,
+  DEMO_QUESTIONS_PER_DAY: 5,
+  ADDRESS_QUESTIONS_PER_DAY: 60, // everyone on one internet address together
   START_CORRECTION_DAYS_MAX: 30, // how far a logged start date can be moved
 };
 

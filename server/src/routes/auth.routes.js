@@ -13,7 +13,7 @@ import {
 import { registerRules, loginRules } from '../validators/auth.validators.js';
 import validate from '../middlewares/validate.js';
 import authenticate from '../middlewares/authenticate.js';
-import { authLimiter } from '../middlewares/rateLimiter.js';
+import { authLimiter, demoLimiter, passwordLimiter } from '../middlewares/rateLimiter.js';
 
 /**
  * auth.routes.js
@@ -51,11 +51,11 @@ router.post('/register', authLimiter, registerRules, validate, register);
 
 // POST /api/v1/auth/login
 // Rate limited — prevents brute force
-router.post('/login', authLimiter, loginRules, validate, login);
+router.post('/login', authLimiter, loginRules, validate, passwordLimiter, login);
 
 // POST /api/v1/auth/demo
 // Rate limited — each one creates a temporary account
-router.post('/demo', authLimiter, demo);
+router.post('/demo', authLimiter, demoLimiter, demo);
 
 // ── Google OAuth ──────────────────────────────────────────────────
 
