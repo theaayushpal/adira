@@ -47,6 +47,16 @@ export function Books() {
   );
 }
 
+export function ChatArt() {
+  return (
+    <svg className="chat-art" viewBox="0 0 120 104" aria-hidden="true" strokeLinejoin="round" strokeWidth="3">
+      <path d="M52 14h42a20 20 0 0 1 20 20v26a20 20 0 0 1-12 18v18L86 80H52a20 20 0 0 1-20-20V34a20 20 0 0 1 20-20z" fill="#f7c6d4" />
+      <path d="M26 6h50a20 20 0 0 1 20 20v24a20 20 0 0 1-20 20H40L22 86V69.600A20 20 0 0 1 6 50V26A20 20 0 0 1 26 6z" fill="#fff6f8" stroke="#e07f9b" />
+      {[34, 51, 68].map((cx) => <circle key={cx} cx={cx} cy="38" r="4.500" fill="#8b1e3f" />)}
+    </svg>
+  );
+}
+
 /** Soft curves behind every page except the homepage. */
 export function PageBackdrop() {
   return (

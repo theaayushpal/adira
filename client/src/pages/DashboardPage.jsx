@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import womanLineArt from '../assets/woman-line-art.svg';
+import AiBadge from '../components/AiBadge.jsx';
 import Icon from '../components/Icon.jsx';
-import { Books } from '../components/Illustrations.jsx';
+import { Books, ChatArt } from '../components/Illustrations.jsx';
 import Popover from '../components/Popover.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
@@ -10,7 +11,6 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useCycle } from '../context/CycleContext.jsx';
 import { api } from '../lib/api.js';
 import { cyclePattern, cycleTimeline, days, describeCycle, reminderText } from '../lib/cycle.js';
-import { wellbeing } from '../lib/symptoms.js';
 
 function CycleRing({ cycle }) {
   return (
@@ -102,28 +102,39 @@ function AtAGlance({ cycleLength, periodLength, cycles }) {
   );
 }
 
-/** Today's symptom log and recent cycles. The page still works if either cannot load. */
-function useDashboardExtras() {
+function PromoCard({ icon, title, badge, to, action, art, children }) {
+  return (
+    <section className="auth-card promo-card">
+      <div>
+        <h2 className="icon-title"><Icon name={icon} size={26} />{title}{badge}</h2>
+        <p className="setup-text">{children}</p>
+        <Link className="btn-primary" to={to}>{action} <span aria-hidden="true">→</span></Link>
+      </div>
+      {art}
+    </section>
+  );
+}
+
+/** Recent cycles, for the cycle pattern. The page still works if they cannot load. */
+function useRecentCycles() {
   const { withSession } = useAuth();
-  const [extras, setExtras] = useState({ log: undefined, cycles: [] });
+  const [cycles, setCycles] = useState([]);
 
   useEffect(() => {
     const controller = new AbortController();
-    const get = (path) => withSession(() => api.get(path, { signal: controller.signal }));
-    Promise.allSettled([get('/symptoms/today'), get('/cycles?limit=6')]).then(([today, cycles]) => {
-      if (controller.signal.aborted) return;
-      setExtras({ log: today.value?.data.log, cycles: cycles.value?.data.items ?? [] });
-    });
+    withSession(() => api.get('/cycles?limit=6', { signal: controller.signal }))
+      .then(({ data }) => { if (!controller.signal.aborted) setCycles(data.items); })
+      .catch(() => {});
     return () => controller.abort();
   }, [withSession]);
 
-  return extras;
+  return cycles;
 }
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const { predictions, error, reload } = useCycle();
-  const { log, cycles } = useDashboardExtras();
+  const cycles = useRecentCycles();
   const { cycleLength, periodLength } = user.profile;
   const cycle = describeCycle(predictions);
   const timeline = cycleTimeline(predictions, periodLength);
@@ -171,28 +182,13 @@ export default function DashboardPage() {
         <AtAGlance cycleLength={predictions?.averageCycleLength ?? cycleLength} periodLength={periodLength} cycles={cycles} />
       </div>
 
-      <div className="dash-row">
-        <section className="auth-card learn-card">
-          <div>
-            <h2>Know Your Rhythm, Better</h2>
-            <p className="setup-text">Personalized insights, expert content, and tools to help you feel your best, every cycle.</p>
-            <button className="btn-primary" type="button" disabled>Explore Learn <span aria-hidden="true">→</span><small>Soon</small></button>
-          </div>
-          <Books />
-        </section>
-        <section className="auth-card">
-          <div className="card-top">
-            <h2>Your Well-being</h2>
-            <InfoTip label="About well-being">These come from the symptoms you log today. Tap one to add or change it.</InfoTip>
-          </div>
-          <div className="wellbeing">
-            {wellbeing(log).map(({ key, icon, label, value }) => (
-              <Link key={key} className={`well-${key}`} to="/symptoms">
-                <Icon name={icon} size={30} />{label}<span>{log === undefined ? '–' : value}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
+      <div className="dash-row dash-row-even">
+        <PromoCard icon="book" title="ADIRA Learn" to="/learn" action="Explore Learn" art={<Books />}>
+          Expert-backed articles, guides and resources for your menstrual health.
+        </PromoCard>
+        <PromoCard icon="sparkle" title="Ask ADIRA" badge={<AiBadge />} to="/ask" action="Ask Now" art={<ChatArt />}>
+          Have a question? Get reliable, easy-to-understand answers with our AI assistant.
+        </PromoCard>
       </div>
     </div>
   );

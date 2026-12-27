@@ -728,20 +728,13 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .glance svg { margin-bottom: 0.45rem; color: var(--burgundy); }
 .glance dt { order: 2; color: var(--text-mid); font-size: 0.82rem; }
 .glance dd { color: var(--text-dark); font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
-.learn-card { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; }
-.learn-card .setup-text { margin: 0.4rem 0 1rem; max-width: 26rem; font-size: 0.9rem; line-height: 1.55; }
-.learn-card .btn-primary:disabled { min-height: 44px; padding: 0 1.3rem; white-space: nowrap; opacity: 1; cursor: not-allowed; }
-.learn-card small { padding: 0.1rem 0.5rem; border-radius: 999px; background: #fff; color: var(--burgundy); font-size: 0.7rem; }
-.books { flex: none; width: 150px; }
-.wellbeing { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-top: 0.9rem; }
-.wellbeing a { display: flex; flex-direction: column; align-items: center; padding: 0.85rem 0.25rem; border-radius: 14px; background: var(--tile); color: var(--text-dark); font-size: 0.85rem; font-weight: 500; text-align: center; text-decoration: none; transition: filter 0.2s; }
-.wellbeing a:hover { filter: brightness(0.97); }
-.wellbeing svg { margin-bottom: 0.4rem; color: var(--ink); }
-.wellbeing span { color: #5d5358; font-size: 0.75rem; font-weight: 400; }
-.well-sleep { --tile: #f1e9fd; --ink: #7c4fd0; }
-.well-energy { --tile: #fff1e0; --ink: #d9730d; }
-.well-mood { --tile: #fde6ee; --ink: #b3254f; }
-.well-cramps { --tile: #e6f3ef; --ink: #2f8068; }
+.dash-row-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.promo-card { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; }
+.promo-card > div { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; }
+.promo-card .setup-text { margin-bottom: 1rem; max-width: 24rem; font-size: 0.9rem; line-height: 1.55; }
+.promo-card .btn-primary { min-height: 44px; margin-top: auto; padding: 0 1.3rem; white-space: nowrap; }
+.books { flex: none; width: 140px; }
+.chat-art { flex: none; width: 112px; }
 @container (max-width: 720px) {
   .dash-row { grid-template-columns: minmax(0, 1fr); }
 }
@@ -750,9 +743,10 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
   .dash-welcome img { width: 116px; margin-right: 0; }
   .dash .cycle-now > div:last-child { padding: 0; border: none; min-height: 0; }
   .fact-cards { grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
-  .books { width: 96px; }
+  .books { width: 88px; }
+  .chat-art { width: 76px; }
   .card-top { flex-wrap: wrap; }
-  .wellbeing { grid-template-columns: 1fr 1fr; }
+  .promo-card .icon-title { justify-content: flex-start; }
 }
 
 /* ── Period and symptom pages ── */
@@ -789,3 +783,18 @@ a.side-link[aria-current="page"] { background: var(--rose-pale); color: var(--bu
 .past-card summary { min-height: 28px; color: var(--burgundy); font-size: 0.95rem; font-weight: 600; cursor: pointer; }
 .past-card[open] summary { margin-bottom: 1rem; }
 @media (max-width: 420px) { .field-pair { grid-template-columns: 1fr; } }
+
+/* ── ADIRA Learn and Ask ADIRA ── */
+.ai-badge { padding: 0.15rem 0.5rem; border-radius: 7px; background: #ece2fd; color: #6d3fc4; font-size: 0.7rem; font-weight: 600; line-height: 1.4; }
+.side-link .ai-badge { margin-left: auto; }
+.title-badge { display: flex; align-items: center; gap: 0.6rem; }
+.topic-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 0.8rem; margin-top: 1rem; list-style: none; }
+.topic-list li { display: flex; gap: 0.8rem; padding: 0.9rem; border-radius: 14px; background: var(--cream); }
+.topic-list svg { flex: none; color: var(--burgundy); }
+.topic-list h3 { color: var(--text-dark); font-size: 0.95rem; font-weight: 600; }
+.topic-list p { margin-top: 0.15rem; color: var(--text-mid); font-size: 0.86rem; line-height: 1.5; }
+.ask-examples { display: grid; gap: 0.5rem; list-style: none; color: var(--text-dark); font-size: 0.9rem; }
+.ask-examples li { justify-self: start; padding: 0.55rem 0.9rem; border-radius: 14px; background: var(--cream); }
+.ask-box { display: flex; gap: 0.6rem; margin: 1.25rem 0 0.7rem; }
+.ask-box input { flex: 1; min-width: 0; min-height: var(--control); padding: 0 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--warm-white); font: inherit; font-size: 1rem; }
+.ask-box :disabled { cursor: not-allowed; }
