@@ -1,7 +1,7 @@
 import { CYCLE_LENGTH, PERIOD_LENGTH, formatDate, lastPeriodError, wholeNumberError } from './onboarding.js';
 
 const PHASES = {
-  menstrual: { name: 'Period', icon: 'drop', text: 'These are the days you usually bleed. Rest when you need to.' },
+  menstrual: { name: 'Period', icon: 'drop' },
   follicular: { name: 'Follicular phase', icon: 'repeat', text: 'Your body is getting ready to release an egg.' },
   ovulation: { name: 'Ovulation', icon: 'sun', text: 'An egg is likely to be released around now.' },
   luteal: { name: 'Luteal phase', icon: 'moon', text: 'The days before your next period. Some people notice changes in mood or energy.' },
@@ -57,11 +57,13 @@ export function describeCycle(predictions, locale) {
     progress: Math.min(1, currentCycleDay / averageCycleLength),
     icon: phase?.icon ?? 'calendar',
     title: phase?.name ?? 'Your cycle',
-    text: phase?.text ?? '',
+    text: !due && currentPhase === 'menstrual'
+      ? `You’re on day ${currentCycleDay} of your period. Take rest if you feel tired.`
+      : phase?.text ?? '',
     late: false,
     due,
     facts: [
-      { icon: 'calendar', label: 'Next period', value: shortDates(locale).format(new Date(nextPeriodDate)), note: inDays(daysUntilNextPeriod) },
+      { icon: 'calendar', label: 'Next expected period', value: shortDates(locale).format(new Date(nextPeriodDate)), note: inDays(daysUntilNextPeriod) },
       {
         icon: 'target',
         label: 'Fertile window',

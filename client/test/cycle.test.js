@@ -16,12 +16,14 @@ test('no date to count from gives no cycle', () => {
 test('a normal cycle shows the phase, next period and where the estimate comes from', () => {
   const cycle = describeCycle(predictions, 'en-GB');
   assert.equal(cycle.title, 'Luteal phase');
-  assert.deepEqual(cycle.facts[0], { icon: 'calendar', label: 'Next period', value: '20 Mar 2026', note: 'in 3 days' });
+  assert.deepEqual(cycle.facts[0], { icon: 'calendar', label: 'Next expected period', value: '20 Mar 2026', note: 'in 3 days' });
   assert.match(cycle.source, /details you entered/);
   assert.match(describeCycle({ ...predictions, basedOnCycles: 2 }).source, /logged/);
 });
 
 test('the day a period is due is not counted past the cycle length', () => {
+  const bleeding = { ...predictions, currentPhase: 'menstrual', currentCycleDay: 4, daysUntilNextPeriod: 25 };
+  assert.equal(describeCycle(bleeding).text, 'You’re on day 4 of your period. Take rest if you feel tired.');
   const cycle = describeCycle({ ...predictions, daysUntilNextPeriod: 0, currentCycleDay: 29 }, 'en-GB');
   assert.deepEqual([cycle.title, cycle.due, cycle.facts.length], ['Period due today', true, 2]);
   assert.equal(describeCycle(predictions).due, false);
