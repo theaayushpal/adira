@@ -1,10 +1,11 @@
 ---
 title: The four phases of your cycle
 type: article
-category: science
+category: menstrual_health
 tags: cycle, hormones, ovulation, basics
 summary: What happens in your body from the first day of one period to the day before the next.
-published: false
+status: review_required
+updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:
 ---

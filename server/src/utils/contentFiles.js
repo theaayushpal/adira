@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import EducationalContent from '../models/EducationalContent.js';
+import { CONTENT_STATUS } from '../config/constants.js';
 
 /**
  * contentFiles.js
@@ -17,18 +18,23 @@ const parseArticle = (slug, text) => {
     const at = line.indexOf(':');
     return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
   }));
-  const { title, type, category, summary, tags = '', published, reviewedBy, reviewedOn } = details;
+  const { title, type, category, summary, tags = '', status, updatedOn, reviewedBy, reviewedOn } = details;
 
-  if (!['true', 'false'].includes(published)) throw new Error('published must be true or false');
-  const isPublished = published === 'true';
-  if (isPublished && !(reviewedBy && /^\d{4}-\d{2}-\d{2}$/.test(reviewedOn))) {
-    throw new Error('add reviewedBy and reviewedOn (YYYY-MM-DD) before publishing');
+  if (!Object.values(CONTENT_STATUS).includes(status)) {
+    throw new Error(`status must be one of: ${Object.values(CONTENT_STATUS).join(', ')}`);
   }
+  for (const [name, value] of Object.entries({ updatedOn, reviewedOn })) {
+    if (value && !(/^\d{4}-\d{2}-\d{2}$/.test(value) && Date.parse(value))) throw new Error(`${name} must be a date like 2026-01-31`);
+  }
+  if (!updatedOn) throw new Error('updatedOn is missing');
+  if (!/^## Sources\n+- \[.+\]\(https:\/\/.+\)/m.test(body)) throw new Error('add a "## Sources" list with links');
 
   return {
-    slug, title, type, category, summary, isPublished,
+    slug, title, type, category, summary, status, updatedOn,
+    reviewedBy: reviewedBy || null,
+    reviewedOn: reviewedOn || null,
     tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean),
-    body: body.trim() + (isPublished ? `\n\n*Reviewed by ${reviewedBy} on ${reviewedOn}.*` : ''),
+    body: body.trim(),
   };
 };
 

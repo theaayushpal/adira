@@ -1,10 +1,11 @@
 ---
 title: Can you swim on your period?
 type: myth_vs_reality
-category: health
+category: menstrual_health
 tags: swimming, exercise, periods, products
 summary: Yes, you can. Here is what to wear, and the truth behind four common myths.
-published: false
+status: review_required
+updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:
 ---

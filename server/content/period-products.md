@@ -1,10 +1,11 @@
 ---
 title: Period products: choosing and using them safely
 type: tip
-category: hygiene
+category: menstrual_health
 tags: products, hygiene, periods, basics
 summary: Pads, tampons, cups and period underwear compared, with how often to change each one.
-published: false
+status: review_required
+updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:
 ---

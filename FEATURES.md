@@ -578,8 +578,8 @@ Most period tracking apps today fall into one of two failure modes: they are eit
 
 - [ ] Card-based feed: thumbnail, title, summary, read time, category tag
 - [ ] Filter by type: Myth vs Reality, Article, FAQ, Tip
-- [ ] Filter by category: Health, Nutrition, Mental Health, Hygiene, Science
-- [ ] Search by keyword (title and tag search — no full-text search in v1)
+- [ ] Filter by category: Menstrual health, Ayurveda, History and culture, Wellness, Books and reading
+- [ ] Search by keyword (title, summary and tag search — no full-text search in v1)
 - [ ] "Trending" section: top 5 by view count this week
 
 **Success Criteria:**

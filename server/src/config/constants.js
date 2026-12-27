@@ -62,11 +62,19 @@ export const CONTENT_TYPES = {
 };
 
 export const CONTENT_CATEGORIES = {
-  HEALTH: 'health',
-  NUTRITION: 'nutrition',
-  MENTAL_HEALTH: 'mental_health',
-  HYGIENE: 'hygiene',
-  SCIENCE: 'science',
+  MENSTRUAL_HEALTH: 'menstrual_health',
+  AYURVEDA: 'ayurveda',
+  HISTORY_CULTURE: 'history_culture',
+  WELLNESS: 'wellness',
+  READING: 'reading',
+};
+
+/** Editorial steps for ADIRA Learn. Members only see published articles. */
+export const CONTENT_STATUS = {
+  DRAFT: 'draft',
+  REVIEW_REQUIRED: 'review_required',
+  REVIEWED: 'reviewed',
+  PUBLISHED: 'published',
 };
 
 export const LIMITS = {

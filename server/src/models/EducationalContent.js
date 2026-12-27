@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CONTENT_TYPES, CONTENT_CATEGORIES } from '../config/constants.js';
+import { CONTENT_TYPES, CONTENT_CATEGORIES, CONTENT_STATUS } from '../config/constants.js';
 
 /**
  * EducationalContent Model
@@ -32,6 +32,11 @@ const statsSchema = new mongoose.Schema(
   },
   { _id: false }
 );
+
+// Reviewed and published articles must name their reviewer and the date
+function needsReviewer() {
+  return [CONTENT_STATUS.REVIEWED, CONTENT_STATUS.PUBLISHED].includes(this.status);
+}
 
 // ── Main EducationalContent Schema ────────────────────────────────
 const educationalContentSchema = new mongoose.Schema(
@@ -101,9 +106,35 @@ const educationalContentSchema = new mongoose.Schema(
     },
 
     // ── Publishing ─────────────────────────────────────────────────
+    status: {
+      type:    String,
+      enum:    Object.values(CONTENT_STATUS),
+      default: CONTENT_STATUS.DRAFT,
+    },
+
+    // Follows status, set on pre-validate. Queries use this field.
     isPublished: {
       type:    Boolean,
       default: false,
+    },
+
+    reviewedBy: {
+      type:     String,
+      trim:     true,
+      default:  null,
+      required: [needsReviewer, 'Add reviewedBy and reviewedOn before this status'],
+    },
+
+    reviewedOn: {
+      type:     Date,
+      default:  null,
+      required: [needsReviewer, 'Add reviewedBy and reviewedOn before this status'],
+    },
+
+    // When the text last changed. (updatedAt also moves with every view.)
+    updatedOn: {
+      type:    Date,
+      default: null,
     },
 
     publishedAt: {
@@ -143,6 +174,10 @@ const educationalContentSchema = new mongoose.Schema(
 educationalContentSchema.index({ isPublished: 1, publishedAt: -1 }); // public feed
 educationalContentSchema.index({ type:        1, category: 1 });     // filter by type + category
 educationalContentSchema.index({ tags:        1 });                   // tag filtering
+
+educationalContentSchema.pre('validate', function () {
+  this.isPublished = this.status === CONTENT_STATUS.PUBLISHED;
+});
 
 // ── Pre-save hook — auto-calculate readTime ───────────────────────
 // Runs whenever body is modified.

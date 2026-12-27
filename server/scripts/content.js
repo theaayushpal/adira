@@ -12,7 +12,7 @@ import { readArticles, saveArticles } from '../src/utils/contentFiles.js';
 try {
   const { values } = parseArgs({ options: { save: { type: 'boolean' }, author: { type: 'string' } } });
   const articles = await readArticles(fileURLToPath(new URL('../content', import.meta.url)));
-  for (const { slug, isPublished } of articles) console.log(`${isPublished ? 'published' : 'draft    '}  ${slug}`);
+  for (const { slug, status } of articles) console.log(`${status.padEnd(16)} ${slug}`);
 
   if (values.save) {
     if (!values.author) throw new Error('Add --author=<email> of an existing ADIRA account');

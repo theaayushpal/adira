@@ -1,10 +1,11 @@
 ---
 title: PMS and your mood: what's common and what helps
 type: article
-category: mental_health
+category: menstrual_health
 tags: pms, mood, hormones, self-care
 summary: Why you may feel different before your period, what can help, and when to ask for support.
-published: false
+status: review_required
+updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:
 ---

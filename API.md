@@ -1920,8 +1920,8 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
 | `page` | Number | `1` | — |
 | `limit` | Number | `12` | — |
 | `type` | String | — | Enum: `myth_vs_reality`, `article`, `faq`, `tip` |
-| `category` | String | — | Enum: `health`, `nutrition`, `mental_health`, `hygiene`, `science` |
-| `search` | String | — | Searches title and tags (not full-text) |
+| `category` | String | — | Enum: `menstrual_health`, `ayurveda`, `history_culture`, `wellness`, `reading` |
+| `search` | String | — | Searches title, summary and tags (not full-text) |
 | `sort` | String | `latest` | Options: `latest`, `most_viewed`, `most_helpful` |
 
 **Success Response — `200 OK`**
@@ -1938,7 +1938,11 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
         "title": "Can you swim during your period?",
         "slug": "can-you-swim-during-your-period",
         "summary": "The myth that water stops your period is not accurate. Here is what science says.",
-        "category": "health",
+        "category": "menstrual_health",
+        "status": "published",
+        "reviewedBy": "Reviewer name, role",
+        "reviewedOn": "2026-05-09T00:00:00.000Z",
+        "updatedOn": "2026-05-08T00:00:00.000Z",
         "tags": ["swimming", "myths", "exercise"],
         "readTime": 4,
         "media": {
@@ -1992,7 +1996,11 @@ The response is `{ success, message, data: { csrfToken } }`. The token must be s
       "slug": "can-you-swim-during-your-period",
       "body": "## The Myth\n\nMany people believe that...",
       "summary": "...",
-      "category": "health",
+      "category": "menstrual_health",
+        "status": "published",
+        "reviewedBy": "Reviewer name, role",
+        "reviewedOn": "2026-05-09T00:00:00.000Z",
+        "updatedOn": "2026-05-08T00:00:00.000Z",
       "tags": ["swimming", "myths", "exercise"],
       "readTime": 4,
       "media": {

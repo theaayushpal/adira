@@ -1,10 +1,11 @@
 ---
 title: What is a normal menstrual cycle?
 type: faq
-category: health
+category: menstrual_health
 tags: cycle, periods, basics
 summary: How to count your cycle, how much variation is common, and when a change is worth checking.
-published: false
+status: review_required
+updatedOn: 2026-12-27
 reviewedBy:
 reviewedOn:
 ---

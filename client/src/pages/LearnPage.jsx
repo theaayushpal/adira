@@ -4,28 +4,26 @@ import ArticleList from '../components/ArticleList.jsx';
 import Icon from '../components/Icon.jsx';
 import Field from '../components/form/Field.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
-import { CONTENT_TOPICS, CONTENT_TYPES, feedPath } from '../lib/content.js';
+import { CONTENT_TOPICS, CONTENT_TYPES, feedPath, toArticle } from '../lib/content.js';
 import usePages from '../lib/usePages.js';
 
-/** Planned sections, shown until the first article is published. */
 const sections = [
-  { icon: 'book', title: 'Articles', text: 'Short, clear reads on everyday questions.' },
-  { icon: 'repeat', title: 'Your menstrual cycle', text: 'How a cycle works, phase by phase.' },
-  { icon: 'drop', title: 'Period and hormonal health', text: 'Periods, hormones and looking after yourself.' },
-  { icon: 'heart', title: 'PCOS and endometriosis', text: 'What these conditions are and where to find support.' },
-  { icon: 'check', title: 'Doctor-reviewed resources', text: 'Guides checked by a health professional.' },
-  { icon: 'bookmark', title: 'Books and trusted links', text: 'Recommended reading outside ADIRA.' },
+  { icon: 'drop', topic: 'menstrual_health', text: 'Your cycle, hormones, pain, PMOS (PCOS), endometriosis and when to get help.' },
+  { icon: 'book', topic: 'ayurveda', text: 'What the classical texts say, next to what modern research shows.' },
+  { icon: 'repeat', topic: 'history_culture', text: 'Stories, festivals and beliefs, and how they changed.' },
+  { icon: 'heart', topic: 'wellness', text: 'Food, movement, sleep and feelings.' },
+  { icon: 'bookmark', topic: 'reading', text: 'Books, translations, research papers and trusted websites.' },
 ];
 
 function ComingSoon() {
   return (
     <>
-      <FormMessage type="info">Coming soon. We’ll add content here once it has been checked.</FormMessage>
+      <FormMessage type="info">Coming soon. We’ll add articles here once an expert has checked them.</FormMessage>
       <section className="auth-card">
         <h2>What you’ll find here</h2>
         <ul className="topic-list">
-          {sections.map(({ icon, title, text }) => (
-            <li key={title}><Icon name={icon} size={24} /><div><h3>{title}</h3><p>{text}</p></div></li>
+          {sections.map(({ icon, topic, text }) => (
+            <li key={topic}><Icon name={icon} size={24} /><div><h3>{CONTENT_TOPICS[topic]}</h3><p>{text}</p></div></li>
           ))}
         </ul>
       </section>
@@ -46,21 +44,37 @@ function Filters({ params, setParams }) {
       return current;
     });
   }
-  const select = (name, label, options) => (
-    <Field as="select" id={`learn-${name}`} label={label} value={params.get(name) ?? ''} onChange={(event) => update(name, event.target.value)}>
-      <option value="">All</option>
-      {Object.entries(options).map(([value, optionLabel]) => <option key={value} value={value}>{optionLabel}</option>)}
-    </Field>
-  );
+  const saved = Boolean(params.get('saved'));
+  const topic = saved ? 'saved' : params.get('category') ?? '';
+  const chips = [['', 'All'], ...Object.entries(CONTENT_TOPICS), ['saved', 'Saved']];
 
   return (
-    <form className="learn-filters" role="search" onSubmit={(event) => { event.preventDefault(); update('search', text.trim()); }}>
-      <Field id="learn-search" label="Search" type="search" maxLength={100} placeholder="Try “cramps”" value={text}
-        onChange={(event) => setText(event.target.value)} />
-      <button className="btn-secondary" type="submit">Search</button>
-      {select('type', 'Type', CONTENT_TYPES)}
-      {select('category', 'Topic', CONTENT_TOPICS)}
-    </form>
+    <div className="learn-filters">
+      {!saved && (
+        <form role="search" onSubmit={(event) => { event.preventDefault(); update('search', text.trim()); }}>
+          <Field id="learn-search" label="Search" type="search" maxLength={100} placeholder="Try “cramps”" value={text}
+            onChange={(event) => setText(event.target.value)} />
+          <button className="btn-secondary" type="submit">Search</button>
+          <Field as="select" id="learn-type" label="Type" value={params.get('type') ?? ''} onChange={(event) => update('type', event.target.value)}>
+            <option value="">All</option>
+            {Object.entries(CONTENT_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Field>
+        </form>
+      )}
+      <div className="choices" role="group" aria-label="Topic">
+        {chips.map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={topic === value}
+            onClick={() => (value === 'saved' ? setParams({ saved: '1' }) : setParams((current) => {
+              current.delete('saved');
+              if (value) current.set('category', value);
+              else current.delete('category');
+              return current;
+            }))}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -68,13 +82,14 @@ export default function LearnPage() {
   const [params, setParams] = useSearchParams();
   const path = feedPath(params);
   const { items, error, hasMore, reload, loadMore } = usePages(path, 12);
+  const saved = path === '/bookmarks';
   const nothingPublished = items?.length === 0 && path === '/content';
 
   return (
     <div className="member-page">
       <header className="page-intro">
         <h1>ADIRA Learn</h1>
-        <p>Articles, guides and resources for your menstrual health.</p>
+        <p>Clear, sourced reading on your cycle, your health and the stories around them.</p>
       </header>
       {nothingPublished && !error ? <ComingSoon /> : (
         <section className="auth-card" aria-label="Articles">
@@ -85,8 +100,8 @@ export default function LearnPage() {
               <button className="btn-secondary" type="button" onClick={() => reload()}>Try again</button>
             </>
           ) : !items ? <p className="setup-text" role="status">Loading…</p>
-            : items.length === 0 ? <p className="setup-text" role="status">No articles match. Try another word or filter.</p>
-              : <ArticleList articles={items} />}
+            : items.length === 0 ? <p className="setup-text" role="status">{saved ? 'Nothing saved yet. Use the bookmark on any article to keep it here.' : 'No articles match. Try another word or topic.'}</p>
+              : <ArticleList key={path} articles={items.map(toArticle)} />}
           {!error && hasMore && <button className="btn-secondary" type="button" onClick={loadMore}>Show more</button>}
         </section>
       )}

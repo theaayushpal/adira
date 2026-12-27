@@ -51,7 +51,7 @@ const buildSortStage = (sort) => {
     case 'most_viewed':   return { 'stats.viewCount':    -1 };
     case 'most_helpful':  return { 'stats.helpfulCount': -1 };
     case 'latest':
-    default:              return { publishedAt:          -1 };
+    default:              return { publishedAt: -1, _id: -1 }; // _id keeps pages stable when dates match
   }
 };
 
@@ -67,7 +67,7 @@ const buildSortStage = (sort) => {
  * Filters:
  *  - type      → exact enum match
  *  - category  → exact enum match
- *  - search    → case-insensitive match on title OR tags
+ *  - search    → case-insensitive match on title, summary OR tags
  *  - sort      → latest | most_viewed | most_helpful
  *
  * @param {string} userId
@@ -97,12 +97,13 @@ export const getContentFeed = async (userId, filters = {}) => {
   if (type)     query.type     = type;
   if (category) query.category = category;
 
-  // Search: case-insensitive match on title OR tags array
+  // Search: case-insensitive match on title, summary OR tags array
   if (search) {
     // Escape symbols so the text is matched literally, never run as a pattern
     const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     query.$or = [
       { title: regex },
+      { summary: regex },
       { tags:  regex },
     ];
   }
@@ -186,7 +187,7 @@ export const getArticleBySlug = async (userId, slug) => {
   })
     .sort({ publishedAt: -1 })
     .limit(3)
-    .select('title slug summary readTime media')
+    .select('title slug summary type category status readTime media')
     .lean();
 
   return {
@@ -334,7 +335,7 @@ export const getUserBookmarks = async (userId, options = {}) => {
       .limit(safeLimit)
       .populate({
         path:   'contentId',
-        select: 'title slug summary readTime type category media publishedAt stats',
+        select: 'title slug summary readTime type category status media publishedAt stats',
         match:  { isPublished: true }, // only return published content
       })
       .lean(),

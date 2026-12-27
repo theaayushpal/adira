@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import Markdown from 'react-markdown';
 import { Link, useParams } from 'react-router';
 import ArticleList from '../components/ArticleList.jsx';
+import BookmarkButton from '../components/BookmarkButton.jsx';
 import Icon from '../components/Icon.jsx';
 import FormMessage from '../components/form/FormMessage.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { api } from '../lib/api.js';
-import { articleMeta } from '../lib/content.js';
+import { articleHeadings, articleMeta, headingId, reviewNote, updatedNote } from '../lib/content.js';
 
 const markdownParts = {
   a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
+  h2: ({ children }) => <h2 id={headingId(String(children))}>{children}</h2>,
 };
 
 function ArticleActions({ article }) {
@@ -46,9 +48,23 @@ function ArticleActions({ article }) {
       <button className="btn-secondary" type="button" aria-pressed={helpful} onClick={vote} disabled={pending}>
         {helpful && <Icon name="check" size={18} />}Yes, it helped
       </button>
+      <BookmarkButton article={article} withText />
       <button className="btn-secondary" type="button" onClick={copyLink}>Copy link</button>
       <FormMessage type={message?.type}>{message?.text}</FormMessage>
     </div>
+  );
+}
+
+function Contents({ body }) {
+  const headings = articleHeadings(body);
+  if (headings.length < 5) return null;
+  return (
+    <details className="article-contents">
+      <summary>On this page<Icon name="chevronDown" size={18} /></summary>
+      <nav aria-label="On this page">
+        <ul>{headings.map(({ id, title }) => <li key={id}><a href={`#${id}`}>{title}</a></li>)}</ul>
+      </nav>
+    </details>
   );
 }
 
@@ -91,6 +107,10 @@ function Article({ slug }) {
       <article className="auth-card article">
         <p className="article-meta">{articleMeta(article)}</p>
         <h1>{article.title}</h1>
+        <p className="article-summary">{article.summary}</p>
+        <p className="article-dates">{[updatedNote(article), article.status === 'published' && reviewNote(article)].filter(Boolean).join(' · ')}</p>
+        {article.status !== 'published' && <FormMessage type="info">{reviewNote(article)}. Please don’t rely on it yet.</FormMessage>}
+        <Contents body={article.body} />
         <Markdown components={markdownParts}>{article.body}</Markdown>
         <p className="field-help">This article is for learning only. It can’t replace advice from a health professional.</p>
         <ArticleActions article={article} />
