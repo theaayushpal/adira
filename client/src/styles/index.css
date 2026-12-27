@@ -516,9 +516,9 @@ input::-ms-reveal, input::-ms-clear { display: none; } /* Edge adds its own eye 
 .icon-button { border: none; border-radius: 12px; background: none; color: var(--burgundy); cursor: pointer; }
 .icon-button:hover { background: var(--cream); }
 
-.avatar { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--burgundy); color: #fff; font-size: 1rem; font-weight: 600; line-height: 1; }
+.avatar { display: block; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: var(--rose-pale); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.avatar-large { flex: none; width: 88px; height: 88px; border: 4px solid #fff; box-shadow: 0 6px 20px #8b1e3f26; font-size: 2.1rem; font-weight: 500; }
+.avatar-large { flex: none; width: 88px; height: 88px; border: 4px solid #fff; box-shadow: 0 6px 20px #8b1e3f26; }
 
 /* Sign-up, log-in and forgot password */
 .auth-page { flex: 1; padding: 1.75rem 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; }
@@ -1059,11 +1059,7 @@ h2 + .article-list { margin-top: 0.8rem; }
 .link-button { min-height: 32px; padding: 0; border: none; background: none; color: var(--burgundy); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-button:disabled { cursor: wait; opacity: 0.72; }
 
-/* ── Mascot avatars ── The first three colours come from the artwork. */
-.mascot-sky { background: #a9cdf8; }
-.mascot-lilac { background: #d3bdf5; }
-.mascot-night { background: #7d86d8; }
-.mascot-blush { background: #fbdce6; }
+/* ── Avatar picker ── */
 .avatar-dialog { width: min(100% - 2rem, 440px); }
 .avatar-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: none; }
 .avatar-dialog label { position: relative; display: grid; place-items: center; cursor: pointer; }
@@ -1071,11 +1067,8 @@ h2 + .article-list { margin-top: 0.8rem; }
 .avatar-dialog input:checked + span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--burgundy); }
 .avatar-dialog input:focus-visible + span { outline: 2px solid var(--text-dark); outline-offset: 6px; }
 .avatar-preview { display: flex; align-items: center; gap: 1.1rem; }
-.avatar-preview p { margin: 0.1rem 0 0.6rem; font-size: 0.88rem; }
-.avatar-backgrounds { display: flex; gap: 0.35rem; }
-.avatar-backgrounds label { width: 36px; height: 36px; }
-.avatar-backgrounds span { width: 24px; height: 24px; border-radius: 50%; }
-.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem; }
+.avatar-preview p { margin: 0.1rem 0 0; font-size: 0.88rem; }
+.avatar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; }
 .avatar-dialog .avatar-grid { margin: 1.1rem 0 1.3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
-.avatar-grid .avatar { width: 100%; height: auto; aspect-ratio: 1; transition: box-shadow 0.15s; }
+.avatar-grid .avatar { width: 100%; height: auto; aspect-ratio: 1; }
 .avatar-grid label:hover input:not(:checked) + .avatar { box-shadow: 0 0 0 3px var(--rose-pale); }

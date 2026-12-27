@@ -1,31 +1,30 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { BACKGROUNDS, MASCOTS, mascotOf } from '../lib/mascots.js';
+import { AVATARS, avatarOf } from '../lib/avatars.js';
 import Avatar from './Avatar.jsx';
 import FormMessage from './form/FormMessage.jsx';
 import SubmitButton from './form/SubmitButton.jsx';
 
-/** Chooses a mascot and its background. Nothing changes on the site until Save. */
+/** Chooses an illustrated picture. Nothing changes on the site until Save. */
 export default function AvatarPicker({ user, save, onClose }) {
-  const saved = mascotOf(user);
-  const [mascot, setMascot] = useState(saved);
+  const saved = avatarOf(user);
+  const [chosen, setChosen] = useState(saved);
   const [state, setState] = useState({ pending: false, error: '' });
   const ref = useRef(null);
-  const { label } = MASCOTS.find(({ name }) => name === mascot.name);
 
   // Closed before it leaves the page, so the browser puts the focus back on the button that opened it
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
-    dialog.querySelector('.avatar-grid input:checked').focus();
+    dialog.querySelector('.avatar-grid input:checked')?.focus();
     return () => dialog.close();
   }, []);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (mascot.name === saved.name && mascot.background === saved.background) { onClose(); return; }
+    if (chosen === saved) { onClose(); return; }
     setState({ pending: true, error: '' });
     try {
-      await save({ mascot });
+      await save({ avatarId: chosen });
       onClose();
     } catch (error) {
       setState({ pending: false, error: error.message });
@@ -37,29 +36,18 @@ export default function AvatarPicker({ user, save, onClose }) {
       onCancel={(event) => { event.preventDefault(); if (!state.pending) onClose(); }}>
       <form onSubmit={handleSubmit}>
         <div className="avatar-preview">
-          <Avatar user={user} mascot={mascot} className="avatar-large" />
+          <Avatar user={user} id={chosen} className="avatar-large" />
           <div>
             <h2 id="avatar-title">Choose your avatar</h2>
-            <p aria-live="polite">{label}</p>
-            <fieldset className="avatar-backgrounds">
-              <legend className="sr-only">Background</legend>
-              {BACKGROUNDS.map(({ value, label: colour }) => (
-                <label key={value} title={colour}>
-                  <input type="radio" name="background" value={value} aria-label={colour} checked={mascot.background === value}
-                    onChange={() => setMascot({ ...mascot, background: value })} />
-                  <span className={`mascot-${value}`} />
-                </label>
-              ))}
-            </fieldset>
+            <p aria-live="polite">{AVATARS.find(({ id }) => id === chosen)?.label}</p>
           </div>
         </div>
         <fieldset className="avatar-grid">
-          <legend className="sr-only">Mascot</legend>
-          {MASCOTS.map(({ name, label: title }) => (
-            <label key={name} title={title}>
-              <input type="radio" name="mascot" value={name} aria-label={title} checked={mascot.name === name}
-                onChange={() => setMascot({ ...mascot, name })} />
-              <Avatar user={user} mascot={{ ...mascot, name }} />
+          <legend className="sr-only">Avatar</legend>
+          {AVATARS.map(({ id, label }) => (
+            <label key={id} title={label}>
+              <input type="radio" name="avatar" value={id} aria-label={label} checked={chosen === id} onChange={() => setChosen(id)} />
+              <Avatar user={user} id={id} />
             </label>
           ))}
         </fieldset>

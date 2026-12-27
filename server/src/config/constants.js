@@ -10,12 +10,14 @@ export const THEMES = {
   SYSTEM: 'system',
 };
 
-/** Profile pictures. The images are client/public/assets/mascots/<name>.webp; the first of each is the default. */
-export const MASCOTS = [
-  'cat-headphones', 'bunny-heart', 'penguin-scarf', 'cat-goggles', 'penguin-star', 'cat-reader',
-  'bunny-music', 'cat-sleepy', 'cat-flower', 'penguin-adventure', 'bunny-coffee', 'cat-hoodie',
+/** Profile pictures. The images are client/public/assets/avatars/<id>.webp; the first is the default. */
+export const AVATAR_IDS = [
+  'high-bun', 'auburn-waves', 'short-crop', 'cream-hijab', 'warm-drink',
+  'braided-bun', 'silver-bob', 'silver-earrings', 'claw-clip', 'curls-flower',
+  'headphones', 'auburn-book', 'headscarf', 'sleek-hair', 'cozy-sweater',
+  'silver-waves', 'reader', 'lilac-hijab', 'hair-bow', 'sunglasses-bob',
+  'cap', 'scrunchie', 'side-braid', 'lilac-flower', 'half-up',
 ];
-export const MASCOT_BACKGROUNDS = ['sky', 'lilac', 'night', 'blush'];
 
 export const REMINDER_DAYS_OPTIONS = [1, 2, 3, 5, 7];
 

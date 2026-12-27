@@ -1,5 +1,5 @@
 import { body } from 'express-validator';
-import { LIMITS, MASCOTS, MASCOT_BACKGROUNDS, REMINDER_DAYS_OPTIONS, THEMES } from '../config/constants.js';
+import { LIMITS, AVATAR_IDS, REMINDER_DAYS_OPTIONS, THEMES } from '../config/constants.js';
 import { addDays, toMidnightUTC } from '../utils/dateHelpers.js';
 
 /**
@@ -88,16 +88,10 @@ export const updateProfileRules = [
     )
     .toInt(),
 
-  // Both parts are saved together
-  body('mascot').optional().isObject().withMessage('Choose a mascot'),
-  body('mascot.name')
-    .if(body('mascot').exists())
-    .isString().bail().isIn(MASCOTS)
-    .withMessage('Choose one of the mascots'),
-  body('mascot.background')
-    .if(body('mascot').exists())
-    .isString().bail().isIn(MASCOT_BACKGROUNDS)
-    .withMessage('Choose one of the backgrounds'),
+  body('avatarId')
+    .optional()
+    .isString().bail().isIn(AVATAR_IDS)
+    .withMessage('Choose one of the avatars'),
 
   body('useOwnLengths')
     .optional()

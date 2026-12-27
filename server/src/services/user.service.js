@@ -76,14 +76,14 @@ export const getUserById = async (userId) => {
  * Handles username uniqueness check and age validation.
  *
  * Editable fields (from API.md PATCH /users/me):
- *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot
+ *  - name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, avatarId
  *
  * @param {string} userId
- * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot }
+ * @param {object} updates - { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, avatarId }
  * @returns {object} updated safe user object
  */
 export const updateProfile = async (userId, updates) => {
-  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, mascot } = updates;
+  const { name, username, dateOfBirth, cycleLength, periodLength, lastPeriodDate, useOwnLengths, avatarId } = updates;
 
   // Build the update payload — only include provided fields
   const profileUpdates  = {};
@@ -94,10 +94,8 @@ export const updateProfile = async (userId, updates) => {
     topLevelUpdates.name = name.trim();
   }
 
-  // ── mascot ────────────────────────────────────────────────────────
-  if (mascot !== undefined) {
-    topLevelUpdates.mascot = { name: mascot.name, background: mascot.background };
-  }
+  // ── avatarId ──────────────────────────────────────────────────────
+  if (avatarId !== undefined) topLevelUpdates.avatarId = avatarId;
 
   // ── username ──────────────────────────────────────────────────────
   if (username !== undefined) {

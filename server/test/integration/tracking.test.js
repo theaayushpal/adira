@@ -88,23 +88,25 @@ test('profile and preferences accept form-style strings', async () => {
   assert.equal((await client.patch('/users/me/preferences', { reminderDays: '3' })).status, 200);
 });
 
-test('each user has their own mascot, and it is still there after signing in again', async () => {
+test('each user has their own avatar, and it is still there after signing in again', async () => {
   const client = await newUser();
   const other = await newUser();
-  const mascot = async (someone) => (await someone.get('/users/me')).body.data.user.mascot;
-  const first = { name: 'cat-headphones', background: 'sky' };
+  const read = async (someone) => (await someone.get('/users/me')).body.data.user;
+  const avatarId = async (someone) => (await read(someone)).avatarId;
   const { default: User } = await import('../../src/models/User.js');
-  await User.collection.updateOne({ _id: new User.base.Types.ObjectId(client.userId) }, { $unset: { mascot: 1 } }); // an account from before mascots
-  assert.deepEqual(await mascot(client), first);
+  // An account from before these avatars, with the picture setting they replaced
+  await User.collection.updateOne({ _id: new User.base.Types.ObjectId(client.userId) },
+    { $unset: { avatarId: 1 }, $set: { mascot: { name: 'cat-reader', background: 'sky' } } });
+  assert.equal(await avatarId(client), 'high-bun');
+  assert.equal('mascot' in await read(client), false);
 
-  const chosen = { name: 'penguin-star', background: 'night' };
-  const saved = await client.patch('/users/me', { mascot: chosen });
-  assert.deepEqual([saved.status, saved.body.data.user.mascot], [200, chosen], JSON.stringify(saved.body));
-  assert.deepEqual([await mascot(client), await mascot(other)], [chosen, first]);
-  for (const wrong of [{ name: 'dog', background: 'sky' }, { name: 'cat-reader', background: 'red' }, { name: 'cat-reader' }, { name: ['cat-reader'], background: 'sky' }, 'cat-reader', null]) {
-    assert.equal((await client.patch('/users/me', { mascot: wrong })).status, 400, JSON.stringify(wrong));
+  const saved = await client.patch('/users/me', { avatarId: 'silver-bob' });
+  assert.deepEqual([saved.status, saved.body.data.user.avatarId], [200, 'silver-bob'], JSON.stringify(saved.body));
+  assert.deepEqual([await avatarId(client), await avatarId(other)], ['silver-bob', 'high-bun']);
+  for (const wrong of ['nobody', '', null, ['reader'], { id: 'reader' }, '../reader']) {
+    assert.equal((await client.patch('/users/me', { avatarId: wrong })).status, 400, JSON.stringify(wrong));
   }
-  assert.deepEqual(await mascot(client), chosen);
+  assert.equal(await avatarId(client), 'silver-bob');
 });
 
 // ── Cycles ───────────────────────────────────────────────────────

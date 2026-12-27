@@ -1,16 +1,13 @@
 import { useState } from 'react';
-import { mascotImage, mascotOf } from '../lib/mascots.js';
+import { avatarImage, avatarOf } from '../lib/avatars.js';
 
-/** The user's mascot, or the first letter of their name if the picture can't load. */
-export default function Avatar({ user, mascot = mascotOf(user), className = '' }) {
+/** The user's illustrated picture, or a plain circle if it can't load. */
+export default function Avatar({ user, id = avatarOf(user), className = '' }) {
   const [failed, setFailed] = useState(null); // the picture that could not load
-  const src = mascotImage(mascot.name);
-  const shown = failed !== src;
+  const src = avatarImage(id);
   return (
-    <span className={`avatar ${shown ? `mascot-${mascot.background}` : ''} ${className}`.trim()} aria-hidden="true">
-      {shown
-        ? <img src={src} alt="" width="320" height="320" onError={() => setFailed(src)} />
-        : [...user.name.trim()][0]?.toUpperCase()}
+    <span className={`avatar ${className}`.trim()} aria-hidden="true">
+      {failed !== src && <img src={src} alt="" width="304" height="304" onError={() => setFailed(src)} />}
     </span>
   );
 }
