@@ -62,7 +62,7 @@ Run `npm test` in `server` and again in `client`. The server tests use a tempora
 
 ## Put it online
 
-[`render.yaml`](render.yaml) runs the website and the server together as one free Render web service. Render asks for the secret keys, so none are stored in this repository.
+[`render.yaml`](render.yaml) runs the website and the server together as one free Render web service. Render asks for the secret keys, so none are stored in this repository. The live website itself is on Vercel: [`client/vercel.json`](client/vercel.json) passes `/api` requests on to Render, so sign-in cookies stay on one address.
 
 ## More about the project
 

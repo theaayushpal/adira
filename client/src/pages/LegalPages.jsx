@@ -58,7 +58,7 @@ export function PrivacyPage() {
       <h2>Services ADIRA uses</h2>
       <ul>
         <li><strong>MongoDB Atlas</strong> stores the information above.</li>
-        <li><strong>Render</strong> runs the website and handles its visit records.</li>
+        <li><strong>Vercel</strong> shows the website, and <strong>Render</strong> runs the server behind it. Both handle visit records.</li>
         <li><strong>Google</strong> handles Google sign-in and supplies the site’s font, so it receives your internet address.</li>
         <li><strong>Groq</strong> writes Ask ADIRA’s answers.</li>
       </ul>
@@ -72,7 +72,7 @@ export function PrivacyPage() {
       <h2>Your choices</h2>
       <ul>
         <li>See and correct your information in ADIRA at any time.</li>
-        <li>Delete your account in <Link className="auth-inline-link" to="/profile">Settings</Link>. This removes your account and everything you logged from ADIRA’s database straight away. Visit records at Render are removed on Render’s own schedule.</li>
+        <li>Delete your account in <Link className="auth-inline-link" to="/profile">Settings</Link>. This removes your account and everything you logged from ADIRA’s database straight away. Visit records at Vercel and Render are removed on their own schedules.</li>
       </ul>
       <h2>Young people</h2>
       <p>ADIRA is not for children under 13. If you’re under 18, please ask a parent or guardian before you add health details.</p>
