@@ -6,7 +6,9 @@ A web app for tracking periods and symptoms. It estimates the next period, shows
 
 ## Try it
 
-Press **Try demo** on the home page. It opens a private account filled with made-up data, with no sign-up. Demo accounts are temporary.
+**Live site: https://adira-one.vercel.app**
+
+Press **Try demo** on the home page. It opens a private account filled with made-up data, with no sign-up. Demo accounts are temporary. The server sleeps when nobody is using it, so the first try can take about a minute.
 
 ## What it does
 
